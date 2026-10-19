@@ -1,4 +1,5 @@
 import { AbstractController } from '../../backend/http/AbstractController.js'
+import { resolvePath } from '../../backend/lib/fileHelper.js'
 import { listJobs, markDirectDecisionApplied, type JobRecord } from '../runner/business/index.js'
 import { readJobLogDelta } from '../logs/business/index.js'
 import { SelfMcpServer } from '../mcp/business/index.js'
@@ -13,30 +14,37 @@ import {
 import { resolveOrchestratorToken } from './business/orchestratorTokens.js'
 import type { TaskRef } from './schemas/orchestrator.js'
 
+function jobBelongsToRef(job: JobRecord, ref: TaskRef): boolean {
+  if (job.metadata?.taskId !== ref.taskId) return false
+  const owner = job.metadata?.devTeamRoot
+  return owner ? owner === ref.root : job.workspace === resolvePath(ref.root, 'tasks', ref.taskId)
+}
+
 /**
  * Job orchestrator đang chạy CỦA ĐÚNG `ref` — lọc theo loại job, không dùng
  * `resolveTaskJobId` (chọn job sống mới nhất bất kể loại): job step chạy song
  * song và mới hơn không được che job điều phối (G4b).
  */
 function currentOrchestratorJobId(ref: TaskRef): string | null {
-  const live = liveJobsOfTask(ref.root, ref.taskId).filter(isOrchestratorJob)
+  const live = liveJobsOfTask(ref.root, ref.taskId).filter(
+    (j) => jobBelongsToRef(j, ref) && isOrchestratorJob(j),
+  )
   return (live.find((j) => j.status === 'running') ?? live[0])?.id ?? null
 }
 
 /**
  * Job step mà agent điều phối muốn đọc output: đang sống (ưu tiên `running` —
  * job `queued` mới hơn chưa có log), nếu không thì vừa xong gần nhất (G4a). Job
- * điều phối của chính nó bị loại. Nhánh fallback vẫn so `devTeamRoot` — không
- * lộ output chéo task trùng tên giữa 2 project (G3).
+ * điều phối của chính nó bị loại. Cả hai nhánh kiểm owner hoặc workspace của job cũ.
  */
 function stepJobOfTask(ref: TaskRef): JobRecord | null {
-  const live = liveJobsOfTask(ref.root, ref.taskId).filter((j) => !isOrchestratorJob(j))
+  const live = liveJobsOfTask(ref.root, ref.taskId).filter(
+    (j) => jobBelongsToRef(j, ref) && !isOrchestratorJob(j),
+  )
   const pick = live.find((j) => j.status === 'running') ?? live[0]
   if (pick) return pick
   return (
-    listJobs(200).find(
-      (j) => j.metadata?.taskId === ref.taskId && j.metadata?.devTeamRoot === ref.root && !isOrchestratorJob(j),
-    ) ?? null
+    listJobs(200).find((j) => jobBelongsToRef(j, ref) && !isOrchestratorJob(j)) ?? null
   )
 }
 

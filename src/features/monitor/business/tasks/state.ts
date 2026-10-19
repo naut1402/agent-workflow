@@ -11,7 +11,13 @@ import {
   writeTextFile,
 } from '../../../../backend/lib/fileHelper.js'
 import { resolveHitlPending, gateStepsFromConfig } from '../../../../shared/lib/phase.js'
-import { TaskArchivePatch, TaskNamePatch, TaskOrchestratorPatch, TaskStatePatch } from '../../schemas/task.js'
+import {
+  PendingOrchestratorHitl,
+  TaskArchivePatch,
+  TaskNamePatch,
+  TaskOrchestratorPatch,
+  TaskStatePatch,
+} from '../../schemas/task.js'
 import { loadPipelineConfig } from '../peers.js'
 import { readState, flowProfilePath } from './index.js'
 import { checkReviewRetry } from './reviewVerdict.js'
@@ -309,6 +315,18 @@ export async function applyHitlAction(
       state.dashboard_approved_at = new Date().toISOString()
     }
 
+    const orchestratorActive =
+      pipeline?.orchestrator?.enabled === true && state.orchestrator_halted !== true
+    if (orchestratorActive && (patch.action === 'reject' || state.current_phase !== 'completed')) {
+      const detail = await readTextFile(joinPath(root, 'tasks', taskId, 'hitl-feedback.md')).catch(() => '')
+      state.pending_orchestrator_hitl = {
+        id: randomBytes(16).toString('hex'),
+        trigger: patch.action === 'approve' ? 'gate_approved' : 'gate_rejected',
+        currentPhase: String(state.current_phase ?? ''),
+        extra: { detail },
+      } satisfies PendingOrchestratorHitl
+    }
+
     const mtime = await writeStateAtomic(stateFile, state)
     emit('hitl.resolved', {
       taskId,
@@ -318,16 +336,12 @@ export async function applyHitlAction(
       stepId: currentStep.id,
       projectId: projectId || undefined,
       devTeamRoot: root,
+      orchestratorHitlId: pendingOrchestratorHitlOf(state)?.id,
     })
 
     // Điều phối bật ⇒ KHÔNG gửi phản hồi ở đây: orchestrator nghe `hitl.resolved`,
-    // đọc `hitl-feedback.md` rồi tự quyết resume step nào và gửi gì. Gửi cả hai
-    // nơi thì step bị reject nhận phản hồi hai lần. Tính tại chỗ từ `pipeline` +
-    // `state` đã có sẵn — bằng đúng thứ `resolveOrchestration` đọc, mà không kéo
-    // `startAuthority` vào đây (module đó import ngược lại chính file này).
-    const orchestratorActive =
-      pipeline?.orchestrator?.enabled === true && state.orchestrator_halted !== true
-
+    // tự quyết resume step nào và gửi gì từ lượt HITL đã lưu. Gửi cả hai nơi
+    // thì step bị reject nhận phản hồi hai lần.
     if (patch.action === 'reject' && patch.feedback?.trim() && currentStep && !orchestratorActive) {
       // `sendTaskFeedback` lives behind the full `../index.js` barrel, which
       // re-exports runner — and runner re-exports this module. Import it lazily
@@ -700,6 +714,39 @@ export async function takeOrchestratorChat(root: string, taskId: string): Promis
 /** Đọc không khoá (cho sweep) — state có tin nhắn chờ của nút điều phối hay không. */
 export function hasPendingOrchestratorChat(state: Record<string, unknown>): boolean {
   return orchestratorChatMessagesOf(state).length > 0
+}
+
+export function pendingOrchestratorHitlOf(
+  state: Record<string, unknown>,
+): PendingOrchestratorHitl | null {
+  const parsed = PendingOrchestratorHitl.safeParse(state.pending_orchestrator_hitl)
+  return parsed.success ? (parsed.data as PendingOrchestratorHitl) : null
+}
+
+export async function queueOrchestratorHitl(
+  root: string,
+  taskId: string,
+  turn: Omit<PendingOrchestratorHitl, 'id'>,
+): Promise<PendingOrchestratorHitl | null> {
+  const stateFile = joinPath(root, '.dev-state', `${taskId}.json`)
+  return withStateFileLock(stateFile, async () => {
+    const read = await readState(stateFile)
+    if (!read.ok) return null
+    const held = pendingOrchestratorHitlOf(read.state)
+    if (held) return held
+    const pending = { ...turn, id: randomBytes(16).toString('hex') }
+    await writeStateAtomic(stateFile, { ...read.state, pending_orchestrator_hitl: pending })
+    return pending
+  })
+}
+
+export async function acknowledgeOrchestratorHitl(root: string, taskId: string, id: string): Promise<void> {
+  const stateFile = joinPath(root, '.dev-state', `${taskId}.json`)
+  await withStateFileLock(stateFile, async () => {
+    const read = await readState(stateFile)
+    if (!read.ok || pendingOrchestratorHitlOf(read.state)?.id !== id) return
+    await writeStateAtomic(stateFile, { ...read.state, pending_orchestrator_hitl: null })
+  })
 }
 
 /**

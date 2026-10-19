@@ -17,8 +17,11 @@ import { loadRegistry } from '../../../backend/registry.js'
 import { readState } from '../../monitor/business/tasks/index.js'
 import {
   advanceStepOnJobSuccess,
+  acknowledgeOrchestratorHitl,
   hasPendingOrchestratorChat,
+  pendingOrchestratorHitlOf,
   queueOrchestratorChat,
+  queueOrchestratorHitl,
   takeOrchestratorChat,
 } from '../../monitor/business/tasks/state.js'
 import {
@@ -89,7 +92,8 @@ const ORCHESTRATOR_BUSY = 'orchestrator busy'
 /**
  * Lượt quyết định bị từ chối vì đang có job điều phối khác (D2) — 1 slot/task,
  * chạy lại khi job đó kết thúc (`drainOrchestratorBacklog`). In-memory như
- * `failureAsks`: restart thì mất, lưới an toàn ở `sweepStuckTasks`.
+ * `failureAsks`: restart thì mất, lưới an toàn ở `sweepStuckTasks`. Lượt HITL
+ * có bản ghi bền riêng trong task state.
  */
 interface DeferredTurn {
   ref: TaskRef
@@ -817,9 +821,14 @@ const EVENT_HANDLERS: Record<string, EventEntry> = {
       const currentPhase = String(payload.currentPhase ?? '')
       const approved = payload.action === 'approve'
       if (approved && (!currentPhase || currentPhase === 'completed')) return
-      await askAgent(ref, orch, approved ? 'gate_approved' : 'gate_rejected', currentPhase, {
-        detail: await readFeedbackFile(ref.root, ref.taskId),
-      })
+      if (typeof payload.orchestratorHitlId !== 'string') {
+        await queueOrchestratorHitl(ref.root, ref.taskId, {
+          trigger: approved ? 'gate_approved' : 'gate_rejected',
+          currentPhase,
+          extra: { detail: await readFeedbackFile(ref.root, ref.taskId) },
+        })
+      }
+      await drainOrchestratorBacklog(ref)
     },
   },
 
@@ -1112,13 +1121,20 @@ export async function drainOrchestratorBacklog(ref: TaskRef): Promise<void> {
     let orch = await resolveOrchestration(ref.root, ref.taskId)
     if (!orch.active) return dropOrchestratorBacklog(ref)
 
-    const held = deferredTurns.get(key)
+    const pending = pendingOrchestratorHitlOf((await readStateRecord(ref.root, ref.taskId)) ?? {})
+    const memory = deferredTurns.get(key)
+    const replayHitl =
+      pending && (!memory || (DEFER_RANK[memory.trigger] ?? 0) < DEFER_RANK[pending.trigger])
+    const held = replayHitl ? { ref, ...pending } : memory
     if (held) {
-      deferredTurns.delete(key)
+      if (!replayHitl) deferredTurns.delete(key)
       const res = await replayDeferredTurn(ref, orch, held)
-      if (res && 'job' in res) return // D6: tin nhắn chờ đợi job này xong
+      if (res && 'job' in res) {
+        if (replayHitl) await acknowledgeOrchestratorHitl(ref.root, ref.taskId, pending.id)
+        return
+      }
       if (res && 'error' in res && res.error === ORCHESTRATOR_BUSY) {
-        deferTurn(held)
+        if (!replayHitl) deferTurn(held)
         return
       }
       // Lượt hoãn không còn hợp lệ ⇒ rơi xuống tin nhắn chờ. Lượt lỗi có thể đã
@@ -1127,21 +1143,35 @@ export async function drainOrchestratorBacklog(ref: TaskRef): Promise<void> {
         orch = await resolveOrchestration(ref.root, ref.taskId)
         if (!orch.active) return dropOrchestratorBacklog(ref)
       }
+      if (replayHitl) return
     }
 
     const messages = await takeOrchestratorChat(ref.root, ref.taskId)
     if (!messages.length) return
-    const at = await readTaskPhase(ref.root, ref.taskId)
-    const res = await askAgentAssumingLock(ref, orch, 'chat', at.phase, {
-      detail: messages.join('\n\n'),
-      gatePending: at.gatePending,
-    })
-    if (!('error' in res)) return
-    if (res.error === ORCHESTRATOR_BUSY) {
+    let res: TurnResult
+    try {
+      const at = await readTaskPhase(ref.root, ref.taskId)
+      res = await askAgentAssumingLock(ref, orch, 'chat', at.phase, {
+        detail: messages.join('\n\n'),
+        gatePending: at.gatePending,
+      })
+    } catch (err) {
       await queueOrchestratorChat(ref.root, ref.taskId, messages, { prepend: true })
-    } else {
-      console.warn(`[orchestrator] queued chat dropped for ${ref.taskId}: ${res.error}`)
+      throw err
     }
+    if (!('error' in res)) return
+    if (res.error === ORCHESTRATOR_BUSY || res.status >= 500 || res.status === 408 || res.status === 429) {
+      await queueOrchestratorChat(ref.root, ref.taskId, messages, { prepend: true })
+      return
+    }
+    emit('orchestrator.error', {
+      taskId: ref.taskId,
+      projectId: ref.projectId || undefined,
+      devTeamRoot: ref.root,
+      error: res.error,
+      status: res.status,
+      trigger: 'chat',
+    })
   })
 }
 
@@ -1216,7 +1246,11 @@ export async function sweepStuckTasks(root: string, projectId: string): Promise<
     // Việc treo của nút điều phối (tin nhắn chờ bền qua restart, lượt hoãn mà
     // `job.finished` không gọi lại được — vd job bị `cancelJob`). Hợp lệ cả khi
     // đang chờ gate hoặc step đang chạy, nên phải đứng TRƯỚC các `continue` dưới (G9.6).
-    if (hasPendingOrchestratorChat(task) || deferredTurns.has(keyOf(root, taskId))) {
+    if (
+      hasPendingOrchestratorChat(task) ||
+      pendingOrchestratorHitlOf(task) ||
+      deferredTurns.has(keyOf(root, taskId))
+    ) {
       if (!hasActiveOrchestratorJob(root, taskId)) await drainOrchestratorBacklog(ref)
       continue
     }
