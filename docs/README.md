@@ -18,6 +18,8 @@ Giới thiệu sản phẩm và hướng dẫn chạy nhanh: [`../README.md`](..
 
 - **[`mcp/`](mcp/README.md)** — tài liệu MCP hai vai: dashboard **làm** MCP server (`bun run mcp` — 11 tool, mode `readonly`/`full`) và dashboard **gọi** MCP server khác (tab MCP của Runner Config). Dùng khi khai `mcpServers` cho Claude Code, hoặc khi cần field/ràng buộc/mã lỗi của một tool cụ thể.
 
+- **[`plugins/`](plugins/README.md)** — quản lý marketplace và plugin Claude Code từ dashboard: thao tác, API, chế độ `host` / `managed` khi chạy Docker.
+
 ## Giao diện
 
 - **[`agent-rules/coding-guideline.md`](agent-rules/coding-guideline.md)** — quy ước viết code; §6 là message/locale, kèm cấu trúc file và cách gọi `t()`.
