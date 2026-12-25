@@ -9,7 +9,8 @@ services:
         # Build-time: đổi giá trị bắt buộc kèm rebuild.
         RTK_VERSION: "${RTK_VERSION:-}"
         RTK_REFRESH: "${RTK_REFRESH:-}"
-    image: dev-team-dashboard:local
+    # Mặc định build tại chỗ; `install.sh --release=x.y.z` trỏ sang image trên GHCR.
+    image: ${DASHBOARD_IMAGE:-dev-team-dashboard:local}
     ports:
       # Default: loopback only. Opt-in LAN: DEV_TEAM_DASHBOARD_BIND=0.0.0.0
       - "${DEV_TEAM_DASHBOARD_BIND:-127.0.0.1}:${DEV_TEAM_DASHBOARD_PORT:-5174}:5174"
