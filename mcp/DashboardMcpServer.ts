@@ -4,9 +4,14 @@ import { resolveProjectRoot } from '../src/backend/registry.js'
 import { SelfMcpServer } from '../src/features/mcp/business/index.js'
 import { AbstractMcpServer, type McpMode, type ModeSource } from './AbstractMcpServer.js'
 import type { AbstractMcpTools, RootResolver } from './AbstractMcpTools.js'
+import { DashboardApi } from './DashboardApi.js'
+import { AutomationTools } from './tools/AutomationTools.js'
+import { CatalogTools } from './tools/CatalogTools.js'
+import { JobTools } from './tools/JobTools.js'
 import { KnowledgeTools } from './tools/KnowledgeTools.js'
 import { OrchestratorTools } from './tools/OrchestratorTools.js'
 import { ProjectTools } from './tools/ProjectTools.js'
+import { TaskActionTools } from './tools/TaskActionTools.js'
 import { TaskTools } from './tools/TaskTools.js'
 
 export class DashboardMcpServer extends AbstractMcpServer {
@@ -38,6 +43,7 @@ export class DashboardMcpServer extends AbstractMcpServer {
 
   protected toolGroups(): AbstractMcpTools[] {
     const resolveRoot = DashboardMcpServer.resolveRoot
+    const api = new DashboardApi()
     return [
       new TaskTools(resolveRoot),
       new KnowledgeTools(resolveRoot),
@@ -45,6 +51,10 @@ export class DashboardMcpServer extends AbstractMcpServer {
       // Không dùng `requireRoot` (token của lượt đã xác định task), vẫn nhận
       // `resolveRoot` cho đồng dạng với ba nhóm trên.
       new OrchestratorTools(resolveRoot),
+      new TaskActionTools(resolveRoot, api),
+      new JobTools(resolveRoot, api),
+      new AutomationTools(resolveRoot, api),
+      new CatalogTools(resolveRoot, api),
     ]
   }
 

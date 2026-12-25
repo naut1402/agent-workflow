@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js'
 import type { AbstractMcpTools, ToolAccess, ToolDef } from './AbstractMcpTools.js'
 
-export const MCP_MODES = ['readonly', 'full'] as const
+export const MCP_MODES = ['readonly', 'full', 'operator'] as const
 export type McpMode = (typeof MCP_MODES)[number]
 
 export const DEFAULT_MODE: McpMode = 'readonly'
@@ -16,6 +16,7 @@ export type ModeSource = {
 const MODE_ACCESS: Record<McpMode, readonly ToolAccess[]> = {
   readonly: ['read'],
   full: ['read', 'write'],
+  operator: ['read', 'write', 'operate'],
 }
 
 // xem docs/mcp/server.md §3
