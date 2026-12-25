@@ -274,3 +274,37 @@ describe('i18n', () => {
     expect(wrapper.text()).not.toContain('automations.action.targetProject')
   })
 })
+
+describe('trigger webhook', () => {
+  function webhookRadio(wrapper: ReturnType<typeof mountDialog>) {
+    return wrapper.find('input[type="radio"][value="webhook"]')
+  }
+
+  function saveButton(wrapper: ReturnType<typeof mountDialog>) {
+    return wrapper.findAll('button').find((b) => b.text() === 'Lưu')!
+  }
+
+  it('chọn Webhook không cần nhập thêm gì và submit đúng { kind: webhook }', async () => {
+    const wrapper = mountDialog()
+    await wrapper.find('input[type="text"]').setValue('Hook rule')
+    await webhookRadio(wrapper).setValue()
+    await addRunTaskAction(wrapper)
+    await wrapper.find('textarea').setValue('việc cần làm')
+
+    expect(wrapper.text()).toContain('Hệ thống ngoài gọi URL riêng của rule')
+    await saveButton(wrapper).trigger('click')
+
+    const [payload] = wrapper.emitted('submit')![0] as [{ body: { triggers: unknown } }]
+    expect(payload.body.triggers).toEqual([{ kind: 'webhook' }])
+  })
+
+  it('mở lại rule webhook giữ đúng loại trigger và gợi ý biến trigger.body', async () => {
+    const rule = { ...(ruleWith([{ kind: 'runTask', mode: 'create', prompt: 'x' }]) as object), triggers: [{ id: 't1', kind: 'webhook' }] }
+    const wrapper = mountDialog({ editRule: rule })
+    await flushPromises()
+
+    expect((webhookRadio(wrapper).element as HTMLInputElement).checked).toBe(true)
+    await wrapper.find('button[title="Xem biến có thể tham chiếu"]').trigger('click')
+    expect(wrapper.findAll('.vars-chip').map((c) => c.text())).toContain('{{trigger.body}}')
+  })
+})

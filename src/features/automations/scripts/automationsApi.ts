@@ -28,6 +28,8 @@ export interface AutomationListItem extends AutomationRuleRecord {
     inFlight: boolean
   }
   nextRunAt: string | null
+  /** Chỉ có ở rule mang trigger webhook; `url` là path, null khi project chưa đăng ký. */
+  webhook?: { configured: boolean; url: string | null }
 }
 
 /** Options cho combobox trong form (GET /api/automations/form-options). */
@@ -86,6 +88,15 @@ export async function deleteAutomation(id: string, projectId?: string) {
   return apiRequest<{ id: string; deleted: boolean }>(
     'DELETE',
     `/api/automations/${encodeURIComponent(id)}`,
+    { query: { project: projectId } },
+  )
+}
+
+/** Sinh / xoay secret webhook — secret gốc chỉ trả về ở lần gọi này. */
+export async function rotateAutomationWebhookSecret(id: string, projectId?: string) {
+  return apiPost<{ secret: string; url: string }>(
+    `/api/automations/${encodeURIComponent(id)}/webhook-secret`,
+    {},
     { query: { project: projectId } },
   )
 }

@@ -260,6 +260,8 @@ export function syncTriggerRegistry(root: string, projectId: string): void {
       live.add(id)
       if (trigger.kind === 'event') {
         registerTrigger({ id, kind: 'event', match: trigger.eventType, enabled: true })
+      } else if (trigger.kind === 'webhook') {
+        registerTrigger({ id, kind: 'webhook', match: 'webhook.received', enabled: true })
       } else {
         const match =
           trigger.repeat.mode === 'interval'

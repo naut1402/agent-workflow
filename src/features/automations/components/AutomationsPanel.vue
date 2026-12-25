@@ -5,6 +5,7 @@ import { useAutomations } from '../composables/useAutomations'
 import Icon from '../../../frontend/ui/Icon.vue'
 import type { AutomationListItem, AutomationStepResult } from '../scripts/automationsApi'
 import AutomationFormDialog from './AutomationFormDialog.vue'
+import WebhookSecretDialog from './WebhookSecretDialog.vue'
 import CScreenLayout from '../../../frontend/ui/CScreenLayout.vue'
 import { useApiAction } from '../../../frontend/composables/useApiAction'
 
@@ -22,6 +23,7 @@ const {
   loading,
   error,
   actionError,
+  savedRule,
   runs,
   runsLoading,
   runningIds,
@@ -33,6 +35,7 @@ const {
   update,
   toggle,
   remove,
+  rotateWebhookSecret,
   runNow,
   loadRuns,
   startPolling,
@@ -75,8 +78,40 @@ async function onFormSubmit(payload: {
       payload.mode === 'create'
         ? await create(payload.body as never)
         : await update(payload.id!, payload.body as never)
-    if (ok) showForm.value = false
-    else formServerError.value = actionError.value
+    if (!ok) {
+      formServerError.value = actionError.value
+      return
+    }
+    showForm.value = false
+    const saved = automations.value.find((rule) => rule.id === savedRule.value?.id)
+    if (saved?.webhook && !saved.webhook.configured) openWebhook(saved)
+  })
+}
+
+const webhookRuleId = ref('')
+const webhookSecret = ref('')
+const webhookError = ref('')
+const { pending: rotating, run: runRotate } = useApiAction()
+const webhookRule = computed(() => automations.value.find((rule) => rule.id === webhookRuleId.value && rule.webhook))
+
+function openWebhook(rule: AutomationListItem): void {
+  webhookSecret.value = ''
+  webhookError.value = ''
+  webhookRuleId.value = rule.id
+}
+
+function closeWebhook(): void {
+  webhookRuleId.value = ''
+  webhookSecret.value = ''
+}
+
+async function onRotateWebhook(): Promise<void> {
+  const id = webhookRuleId.value
+  await runRotate(async () => {
+    const secret = await rotateWebhookSecret(id)
+    if (webhookRuleId.value !== id) return
+    webhookSecret.value = secret
+    webhookError.value = secret ? '' : actionError.value
   })
 }
 
@@ -166,7 +201,7 @@ function eventLabel(code: string): string {
 
 interface TriggerChip {
   key: string
-  icon: 'timer' | 'event'
+  icon: 'timer' | 'event' | 'webhook'
   text: string
 }
 
@@ -192,6 +227,7 @@ function triggerChips(rule: AutomationListItem): TriggerChip[] {
       }
       return { key: `t${i}`, icon: 'timer', text: t('automations.trigger.summaryTime', { time: formatTime(tr.startAt) }) }
     }
+    if (tr.kind === 'webhook') return { key: `t${i}`, icon: 'webhook', text: t('automations.trigger.webhook') }
     return { key: `t${i}`, icon: 'event', text: t('automations.trigger.summaryEvent', { type: eventLabel(tr.eventType) }) }
   })
 }
@@ -320,6 +356,7 @@ onMounted(() => {
                       <circle cx="8" cy="8" r="5.5" />
                       <path d="M8 5.5V8l1.8 1.2" />
                     </svg>
+                    <Icon v-else-if="chip.icon === 'webhook'" name="link" :size="12" />
                     <svg v-else viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <path d="M8.5 2 4 8.5h3L6.5 14 12 7H8.7z" />
                     </svg>
@@ -394,6 +431,16 @@ onMounted(() => {
                       <path d="M3 3v2.5h2.5" />
                       <path d="M8 5.5V8l2 1.5" />
                     </svg>
+                  </button>
+                  <button
+                    v-if="rule.webhook"
+                    type="button"
+                    class="icon-btn icon-btn-inline"
+                    :title="t('automations.rule.webhook')"
+                    :aria-label="t('automations.rule.webhook')"
+                    @click="openWebhook(rule)"
+                  >
+                    <Icon name="link" :size="16" />
                   </button>
                   <button
                     type="button"
@@ -513,6 +560,18 @@ onMounted(() => {
       @close="showForm = false"
       @submit="onFormSubmit"
       @request-options="ensureFormOptions"
+    />
+    <WebhookSecretDialog
+      v-if="webhookRule?.webhook"
+      :key="webhookRule.id"
+      :rule-name="webhookRule.name"
+      :path="webhookRule.webhook.url"
+      :configured="webhookRule.webhook.configured"
+      :secret="webhookSecret"
+      :busy="rotating"
+      :error="webhookError"
+      @close="closeWebhook"
+      @rotate="onRotateWebhook"
     />
   </section>
   </template>

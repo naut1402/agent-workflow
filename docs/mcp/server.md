@@ -422,6 +422,7 @@ Ra lệnh điều phối cho task đang chạy, **có hiệu lực ngay** — th
 `list_automations` · `list_automation_runs` · `list_automation_event_types` · `create_automation` · `update_automation` · `toggle_automation` · `run_automation` · `delete_automation` (`mcp/tools/AutomationTools.ts`).
 
 - **Schema trigger / action** dùng lại `features/automations/schemas/automation.ts`.
+- **Trigger `webhook`** khai được qua `create_automation` / `update_automation`; secret tạo trên màn hình Automations, 🚫 không có tool MCP — [`../automations/webhook.md`](../automations/webhook.md).
 - **`update_automation` thay toàn bộ nội dung** — đọc bằng `list_automations` trước, gửi lại đủ trường.
 - **Việc chạy một lần ngay** dùng `create_task`, không cần rule.
 

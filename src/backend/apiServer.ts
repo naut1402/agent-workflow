@@ -110,11 +110,12 @@ export async function createApp(ctx: RegistryContext): Promise<Hono<HonoEnv>> {
   // Thứ tự bắt buộc: CORS → rate-limit (áp dụng cả khi chưa auth) → JWT; cả 3 no-op mặc định.
   app.use('/api/*', createCorsMiddleware(() => loadSecurityConfig().cors))
   app.use('/api/*', createRateLimitMiddleware(() => loadSecurityConfig().rateLimit))
-  // Route orchestrator dùng token riêng theo job, route i18n cần trước khi đăng nhập — cả hai loại khỏi JWT dashboard.
+  // Route orchestrator dùng token riêng theo job, webhook dùng secret riêng theo rule, i18n cần trước khi đăng nhập — cả ba loại khỏi JWT dashboard.
   const jwtMiddleware = createJwtMiddleware()
   app.use('/api/*', async (c, next) => {
     if (
       c.req.path.startsWith('/api/orchestrator/') ||
+      c.req.path.startsWith('/api/hooks/') ||
       c.req.path.startsWith('/api/i18n/')
     ) {
       return next()

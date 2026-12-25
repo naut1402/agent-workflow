@@ -146,6 +146,7 @@ function schemaHintFor(entityType?: NlChatEntityType | null): string {
         ' - { "kind": "timer", "startAt": "<ISO datetime>", "repeat": { "mode": "interval", "everyMs": <số ms, tối thiểu 60000> } }',
         ' - { "kind": "timer", "startAt": "<ISO datetime>", "repeat": { "mode": "cron", "expr": "<biểu thức 5 field, vd \'0 9 * * 1-5\'>" } }',
         ` - { "kind": "event", "eventType": "<một trong: ${KNOWN_AUTOMATION_EVENT_TYPES.join(' | ')}>" }`,
+        ' - { "kind": "webhook" } — hệ thống ngoài gọi URL của rule; secret tạo trên màn hình Automations sau khi lưu, KHÔNG đưa secret vào JSON',
         'Rule chạy khi BẤT KỲ trigger nào khớp (OR). Nhiều action chạy TUẦN TỰ theo thứ tự mảng.',
         'Mỗi action là MỘT trong:',
         ...Object.values(AUTOMATION_ACTION_HINTS).flat(),

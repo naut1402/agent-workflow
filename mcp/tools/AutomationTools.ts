@@ -18,7 +18,7 @@ const RULE_FIELDS = {
   name: z.string().min(1).max(100),
   description: z.string().max(500).optional(),
   triggers: z.array(AutomationTrigger).min(1).max(MAX_TRIGGERS)
-    .describe('Any match starts the rule. `timer` (once / interval / cron from `startAt`) or `event`.'),
+    .describe('Any match starts the rule. `timer` (once / interval / cron from `startAt`), `event` or `webhook` (secret is created on the dashboard).'),
   actions: z.array(AutomationAction).min(1).max(MAX_ACTIONS)
     .describe(
       'Run in order. `runTask` mode=create needs `prompt`, mode=existing needs `taskId`; '
@@ -67,7 +67,7 @@ export class AutomationTools extends AbstractApiTools {
         access: 'operate',
         hint: 'giao việc lặp lại hoặc theo sự kiện; việc chạy một lần ngay thì dùng `create_task`.',
         title: 'Create automation',
-        description: 'Create an automation rule: triggers (timer or event) that start a chain of actions.',
+        description: 'Create an automation rule: triggers (timer, event or webhook) that start a chain of actions.',
         input: { project, ...RULE_FIELDS, enabled: z.boolean().optional().describe('Default true.') },
         run: ({ project: projectId, ...body }) =>
           this.call('POST', '/api/automations', { project: projectId, body }),
