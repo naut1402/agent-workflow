@@ -71,5 +71,5 @@ Mode **lọc ở khâu đăng ký**, không phải lúc gọi: tool ngoài quy�
 
 | File | Nội dung |
 |---|---|
-| [`server.md`](server.md) | Vai inbound: bảng tool, cách chạy và khai `mcpServers`, mode vận hành, tham chiếu field / output / mã lỗi / annotations từng tool, hợp đồng envelope, ví dụ, giới hạn |
+| [`server.md`](server.md) | Vai inbound: bảng 37 tool, cách chạy và khai `mcpServers`, mode vận hành, tham chiếu field / output / mã lỗi / annotations từng tool, hợp đồng envelope, ví dụ, giới hạn |
 | [`client.md`](client.md) | Vai outbound: store `mcp-servers.json`, 3 transport, chốt endpoint, masking secret, 4 route API, cách runner tiêu thụ |
