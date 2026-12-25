@@ -11,17 +11,21 @@ vi.mock('@/features/automations/scripts/automationsApi', () => ({
   deleteAutomation: vi.fn(),
   runAutomationNow: vi.fn(),
   fetchAllAutomationRuns: vi.fn(),
+  rotateAutomationWebhookSecret: vi.fn(),
 }))
 
 import {
+  createAutomation,
   deleteAutomation,
   fetchAllAutomationRuns,
   fetchAutomationEventTypes,
   fetchAutomationFormOptions,
   fetchAutomations,
+  rotateAutomationWebhookSecret,
   runAutomationNow,
   toggleAutomation,
 } from '@/features/automations/scripts/automationsApi'
+import AutomationFormDialog from '@/features/automations/components/AutomationFormDialog.vue'
 import AutomationsPanel from '@/features/automations/components/AutomationsPanel.vue'
 import { mountWithI18n } from '../../../helpers/i18n'
 
@@ -42,6 +46,8 @@ const api = {
   remove: vi.mocked(deleteAutomation),
   runNow: vi.mocked(runAutomationNow),
   runs: vi.mocked(fetchAllAutomationRuns),
+  create: vi.mocked(createAutomation),
+  rotate: vi.mocked(rotateAutomationWebhookSecret),
 }
 
 function rule(over: Record<string, unknown> = {}) {
@@ -366,5 +372,87 @@ describe('cột "Các bước" — project đích của action runTask', () => {
     const steps = wrapper.find('.rule-steps').text()
     expect(steps).toContain('Tạo task mới')
     expect(steps).not.toContain('→')
+  })
+})
+
+describe('webhook — URL và secret', () => {
+  const PATH = '/api/hooks/P1/rule-a'
+  const FULL_URL = `${window.location.origin}${PATH}`
+  const FIRST_SECRET = 'a'.repeat(64)
+
+  function webhookRule(configured: boolean) {
+    return rule({ triggers: [{ id: 't1', kind: 'webhook' }], nextRunAt: null, webhook: { configured, url: PATH } })
+  }
+
+  async function openDialog(wrapper: Awaited<ReturnType<typeof mountPanel>>) {
+    await wrapper.find('button[title="URL và secret webhook"]').trigger('click')
+    await flushPromises()
+  }
+
+  it('rule không có trigger webhook thì không có nút webhook', async () => {
+    api.list.mockResolvedValue({ automations: [rule()] } as never)
+
+    const wrapper = await mountPanel()
+
+    expect(wrapper.find('button[title="URL và secret webhook"]').exists()).toBe(false)
+  })
+
+  it('tạo secret hiện đúng một lần: đóng rồi mở lại không còn thấy', async () => {
+    api.list.mockResolvedValue({ automations: [webhookRule(false)] } as never)
+    api.rotate.mockResolvedValue({ secret: FIRST_SECRET, url: PATH } as never)
+    const wrapper = await mountPanel()
+
+    await openDialog(wrapper)
+    expect(wrapper.find('.webhook-url').text()).toBe(FULL_URL)
+    expect(wrapper.text()).toContain('Chưa có secret')
+
+    api.list.mockResolvedValue({ automations: [webhookRule(true)] } as never)
+    await wrapper.find('.webhook-rotate').trigger('click')
+    await flushPromises()
+    expect(api.rotate).toHaveBeenCalledWith('rule-a', 'P1')
+    expect(wrapper.find('.webhook-secret-value').text()).toBe(FIRST_SECRET)
+
+    await wrapper.findAll('button').find((b) => b.text() === 'Đóng')!.trigger('click')
+    await openDialog(wrapper)
+    expect(wrapper.find('.webhook-secret-value').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Đã có secret')
+  })
+
+  it('xoay secret đang dùng phải xác nhận; huỷ thì không gọi API', async () => {
+    api.list.mockResolvedValue({ automations: [webhookRule(true)] } as never)
+    const confirmMock = vi.fn(() => false)
+    vi.stubGlobal('confirm', confirmMock)
+    const wrapper = await mountPanel()
+
+    await openDialog(wrapper)
+    await wrapper.find('.webhook-rotate').trigger('click')
+    vi.unstubAllGlobals()
+
+    expect(confirmMock).toHaveBeenCalledTimes(1)
+    expect(api.rotate).not.toHaveBeenCalled()
+  })
+
+  it('API lỗi thì báo trong dialog, không hiện secret', async () => {
+    api.list.mockResolvedValue({ automations: [webhookRule(false)] } as never)
+    api.rotate.mockRejectedValue(new Error('project is not registered'))
+    const wrapper = await mountPanel()
+
+    await openDialog(wrapper)
+    await wrapper.find('.webhook-rotate').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.webhook-error').text()).toBe('project is not registered')
+    expect(wrapper.find('.webhook-secret-value').exists()).toBe(false)
+  })
+
+  it('lưu rule webhook mới xong tự mở dialog URL + secret', async () => {
+    const wrapper = await mountPanel()
+    api.create.mockResolvedValue({ automation: webhookRule(false) } as never)
+    api.list.mockResolvedValue({ automations: [webhookRule(false)] } as never)
+
+    wrapper.findComponent(AutomationFormDialog).vm.$emit('submit', { mode: 'create', body: {} as never })
+    await flushPromises()
+
+    expect(wrapper.find('.webhook-url').text()).toBe(FULL_URL)
   })
 })
