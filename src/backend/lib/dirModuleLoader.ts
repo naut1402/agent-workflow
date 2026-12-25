@@ -47,7 +47,7 @@ export type LoadedEntry<T> = {
 /**
  * Quét thư mục con trực tiếp của `rootDir`, dynamic-import nhiều entry mỗi thư mục: từng file trong `entryFiles`
  * có mặt, rồi mọi `*.ts` (trừ `.d.ts`) trong `entryDirs`. Thứ tự trả về: thư mục con theo
- * thứ tự đọc thư mục; trong một thư mục, theo thứ tự khai ở `opts`.
+ * tên (thứ tự đọc thư mục khác nhau giữa các máy); trong một thư mục, theo thứ tự khai ở `opts`.
  *
  * Server/Bun only — do not import from Vite browser bundles.
  */
@@ -55,7 +55,7 @@ export async function loadEntriesUnder<T = unknown>(
   rootDir: string,
   opts: LoadEntriesUnderOptions,
 ): Promise<LoadedEntry<T>[]> {
-  const entries = await readDir(rootDir, { withFileTypes: true })
+  const entries = (await readDir(rootDir, { withFileTypes: true })).sort((a, b) => (a.name < b.name ? -1 : 1))
   const out: LoadedEntry<T>[] = []
 
   for (const ent of entries) {
