@@ -50,7 +50,7 @@ Agent bên ngoài tạo rule tương đương bằng tool MCP `create_automation
 {
   "name": "Bản tin sáng",
   "triggers": [
-    { "kind": "timer", "startAt": "2027-01-01T00:00:00.000Z", "repeat": { "mode": "cron", "expr": "30 7 * * 1-5" } }
+    { "kind": "timer", "startAt": "2027-01-01T00:00:00.000Z", "repeat": { "mode": "cron", "expr": "30 0 * * 1-5" } }
   ],
   "actions": [
     { "kind": "runTask", "mode": "create", "profileName": "daily-web-digest", "prompt": "# Bản tin sáng\n\n## Nguồn\n- …" }
@@ -58,7 +58,7 @@ Agent bên ngoài tạo rule tương đương bằng tool MCP `create_automation
 }
 ```
 
-Giờ trong biểu thức cron tính theo múi giờ của tiến trình dashboard.
+Giờ trong biểu thức cron tính theo múi giờ của tiến trình dashboard. Image Docker chạy giờ UTC khi không đặt `TZ`: 07:30 giờ Việt Nam là `30 0 * * 1-5`, như ví dụ trên.
 
 ---
 
