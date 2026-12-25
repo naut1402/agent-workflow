@@ -12,8 +12,7 @@
  *
  * Runner nào chạy file nào: đọc `tests/runners.json` (xem `lib/runners.ts`) —
  * path list của `bun test`, phần còn lại dưới `tests/src/**` là vitest. Một
- * nguồn sự thật, và nó sống ở **dòng test** nên thêm/bớt thư mục test không
- * phải sửa file nào ở dòng source.
+ * nguồn sự thật.
  *
  *   bun run test:scope                  # thay đổi chưa commit (staged + unstaged + untracked)
  *   bun run test:scope --base origin/dev/1.1.1/main   # + các commit so với base
@@ -214,8 +213,7 @@ export function areaOf(sourceFile: string): string | null {
 /**
  * Phần mở đầu của `tests/CATALOG.md`. Nằm ở đây chứ không nằm trong file: lệnh
  * sinh lại được tài liệu hoá là `--catalog > tests/CATALOG.md`, nên header nào
- * chỉ sống trong file sẽ bị chính lệnh đó xoá ở lần chạy thứ hai. Cùng khuôn với
- * `HISTORY_HEADER` của `coverage-gate.ts`.
+ * chỉ sống trong file sẽ bị chính lệnh đó xoá ở lần chạy thứ hai.
  */
 const CATALOG_HEADER = [
   '# Danh mục suite test',
@@ -225,9 +223,6 @@ const CATALOG_HEADER = [
   '```bash',
   'bun run test:scope --catalog > tests/CATALOG.md',
   '```',
-  '',
-  'Sinh **sau khi đã overlay** cây test: `--catalog` cần đồng thời `package.json` /',
-  '`vitest.config.ts` của dòng source và cây `tests/` của dòng test.',
   '',
   '- **Runner** — theo `tests/runners.json` (khoá `bunTest`); phần còn lại là vitest.',
   '- **Vùng source phủ** — lấy từ import **trực tiếp** của test trong suite: nó nói',
@@ -377,7 +372,7 @@ function main(): number {
 }
 
 // Chạy như CLI thì thoát theo mã lỗi; import từ test thì chỉ lấy hàm, không chạy gì.
-// Lỗi đọc phân runner (chưa overlay cây test) phải ra thông điệp đọc được và
+// Lỗi đọc phân runner (thiếu `tests/runners.json`) phải ra thông điệp đọc được và
 // **mã lỗi khác 0** — im lặng trả 0 ở đây là đúng cái bẫy "0 test = đã xanh".
 if (import.meta.main) {
   try {

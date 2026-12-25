@@ -1,0 +1,23 @@
+title = "agent-workflow"
+
+[extend]
+useDefault = true
+
+# Giá trị giả trong test che secret (canary) và token giả của MCP. Chỉ bỏ qua khi
+# đúng cả file lẫn dạng giá trị, nên secret thật lọt vào các file này vẫn bị bắt.
+[[allowlists]]
+description = "Secret giả trong test MCP / runner"
+condition = "AND"
+regexTarget = "match"
+paths = [
+  '''^tests/src/features/mcp/business/(CredentialResolver|secretArgs|client|serialize)\.test\.ts$''',
+  '''^tests/src/features/mcp/components/McpServerDialog\.test\.ts$''',
+  '''^tests/src/features/runner/business/mcpDelivery/(ConfigFlag|WorkspaceFile)McpDelivery\.test\.ts$''',
+  '''^tests/src/server/runners/providers/claude-code-cli\.test\.ts$''',
+]
+regexes = [
+  '''ghp_LEAKCANARY''',
+  '''sk-(test-LEAKCANARY|CANARY|canary-)''',
+  '''orch-tok-CANARY''',
+  '''tok-(from|orch-0|012)''',
+]

@@ -44,8 +44,8 @@ agent-workflow/
 | 🔍 Investigate · Design | `doc-writing` | [`doc-writing.md`](docs/agent-rules/doc-writing.md) — bố cục `investigate.md` / `design.md` · [`writing-guideline.md`](docs/agent-rules/writing-guideline.md) — trình bày markdown, tham chiếu tài liệu (category `coding`, đọc ở mọi bước viết tài liệu) |
 | 🛠️ Implement | `coding` | [`coding-guideline.md`](docs/agent-rules/coding-guideline.md) · [`feature-architecture-guideline.md`](docs/agent-rules/feature-architecture-guideline.md) · [`mode-registry-guideline.md`](docs/agent-rules/mode-registry-guideline.md) · [`ui-design-guideline.md`](docs/agent-rules/ui-design-guideline.md) · [`writing-guideline.md`](docs/agent-rules/writing-guideline.md) |
 | 🔎 Review | `coding` + `test` | [`testing.md`](docs/agent-rules/testing.md) |
-| 🧪 Test implement | `test` | [`testing.md`](docs/agent-rules/testing.md) — dòng branch test §3.1, mốc coverage + nợ test theo task §6 · [`git-pr.md`](docs/agent-rules/git-pr.md) §4.3 |
-| 🚀 PR | `git-pr` | [`git-pr.md`](docs/agent-rules/git-pr.md) — đặt tên branch §4, dòng test §4.3, worktree §6 (làm trên commit mới nhất §6.3), todo debt §7, PR phát hành §8 · issue task: version, milestone, chia nhỏ §5 · publish tài liệu vào issue §11 (mọi bước có tài liệu đầu ra) |
+| 🧪 Test implement | `test` | [`testing.md`](docs/agent-rules/testing.md) — test đi cùng code + CI §3.1 · [`git-pr.md`](docs/agent-rules/git-pr.md) §4.3 |
+| 🚀 PR | `git-pr` | [`git-pr.md`](docs/agent-rules/git-pr.md) — đặt tên branch §4, test đi cùng code §4.3, worktree §6 (làm trên commit mới nhất §6.3), todo debt §7, PR phát hành §8 · issue task: version, milestone, chia nhỏ §5 · publish tài liệu vào issue §11 (mọi bước có tài liệu đầu ra) |
 
 **Áp cho mọi bước, mọi category** (không riêng `git-pr`): 🚫 agent không sửa root [`README.md`](README.md) — quy ước đầy đủ và cách ghi đề xuất ở [`git-pr.md`](docs/agent-rules/git-pr.md) §7.2.2, checklist ở §4 dưới.
 
@@ -220,12 +220,13 @@ Quy ước: [`coding-guideline.md`](docs/agent-rules/coding-guideline.md) §6.
 <details>
 <summary><b>Chọn & chạy suite</b></summary>
 
-- [ ] **Tra danh mục suite** [`tests/CATALOG.md`](tests/CATALOG.md) — xác định suite nào phủ vùng vừa sửa (có thể nhiều suite, khác runner). Sau khi `tests/` bị cắt khỏi dòng source thì file này không có ở đây: `bun run test:overlay` trước, hoặc xem [bản trên `test/main`](https://github.com/naut1402/agent-workflow/blob/test/main/tests/CATALOG.md).
+- [ ] **Tra danh mục suite** [`tests/CATALOG.md`](tests/CATALOG.md) — xác định suite nào phủ vùng vừa sửa (có thể nhiều suite, khác runner).
 - [ ] **Chạy đúng các suite đó** — `bun run test:scope` hoặc nối path thủ công. Full suite là việc của CI.
 - [ ] **Vùng sửa chưa có suite nào** — viết test mới đặt theo layout (business/server → bun; FE → vitest). `test:scope` chọn ra 0 file **không** phải "đã xanh", nó là "chỗ này chưa ai test".
 - [ ] **Thêm/đổi thư mục test** — khai vào `tests/runners.json` **và** sinh lại `bun run test:scope --catalog > tests/CATALOG.md` trong cùng thay đổi.
 - [ ] **Test đụng filesystem / registry / agent / plugin** — chạy thêm một lượt với env đã tước (`HOME` rỗng, biến plugin trỏ path không tồn tại).
-- [ ] **Test viết trên dòng branch riêng** — khi pipeline có bước `test-implementer` ([`testing.md`](docs/agent-rules/testing.md) §3.1). Đang ở dòng source thì `bun run test:overlay` trước khi chạy được suite nào.
+- [ ] **Test commit cùng branch với code** — commit `test:` riêng, cùng PR ([`git-pr.md`](docs/agent-rules/git-pr.md) §4.3).
+- [ ] **Đụng giao diện** — chạy `bun run test:e2e` ở local; CI chỉ chạy E2E ở PR vào `main` ([`testing.md`](docs/agent-rules/testing.md) §3.1).
 
 </details>
 
@@ -295,8 +296,8 @@ Dùng khi review PR đụng `src/features/*`, `src/backend/**`, `src/frontend/**
 <summary><b>Quy trình & Tài liệu</b></summary>
 
 - [ ] **Xác định bề mặt cần phủ** — mỗi vùng đổi có hàm/route/hành vi công khai test được. Không có bề mặt nào test được là vấn đề của **code**, không phải của test.
-- [ ] **PR dòng source: test KHÔNG nằm trong diff** — test đi ở PR dòng test ([`git-pr.md`](docs/agent-rules/git-pr.md) §4.3). Thấy file `tests/`·`test-e2e/` trong diff PR code → yêu cầu chuyển sang PR dòng test.
-- [ ] **PR dòng test: chọn đúng runner** — domain/fs → **bun test**; FE/component → vitest; khai báo path theo checklist [Testing](#testing).
+- [ ] **PR có test cho hành vi đã đổi** — thiếu thì yêu cầu bổ sung, hoặc PR body nêu lý do miễn ([`git-pr.md`](docs/agent-rules/git-pr.md) §7.2.1).
+- [ ] **Chọn đúng runner** — domain/fs → **bun test**; FE/component → vitest; khai báo path theo checklist [Testing](#testing).
 - [ ] **Root `README.md` không nằm trong diff** — trừ commit của người duyệt; agent sửa thì yêu cầu bỏ ra, chuyển thành đề xuất `docs/todo/` loại nợ `readme` ([`git-pr.md`](docs/agent-rules/git-pr.md) §7.2.2).
 - [ ] **Giữ build xanh** — PR đụng helper FE+BE hoặc `fileHelper` → typecheck/build xanh cả local và CI.
 - [ ] **Tuân thủ commitlint** — commit/PR title đúng `type(scope): subject`, không trailer công cụ.
@@ -331,6 +332,6 @@ Bối cảnh đầy đủ: [`git-pr.md`](docs/agent-rules/git-pr.md) §7.
 - [ ] **PR feature → `dev/x.y.z/main`** — được mang nợ; Todo debt **không** chặn.
 - [ ] **PR `dev/x.y.z/main` → `main`** — **không còn** thư mục `docs/todo/`; `bun run check:todo` xanh.
 - [ ] **Đã trả nợ** — đã xoá toàn bộ `docs/todo/`.
-- [ ] **Nợ test** — không ghi vào `docs/todo/`; dòng `test/x.y.z/main` phải tồn tại và xanh trước khi promote.
+- [ ] **CI xanh** — unit test ở mọi PR, thêm E2E ở PR phát hành.
 
 </details>
