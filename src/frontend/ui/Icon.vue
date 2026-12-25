@@ -14,6 +14,7 @@ type IconName =
   | 'plus'
   | 'pencil'
   | 'copy'
+  | 'link'
   | 'save'
   | 'star'
   | 'layout'
@@ -42,6 +43,7 @@ const VIEW_BOX: Record<IconName, string> = {
   plus: '0 0 16 16',
   pencil: '0 0 16 16',
   copy: '0 0 16 16',
+  link: '0 0 16 16',
   save: '0 0 16 16',
   star: '0 0 16 16',
   layout: '0 0 16 16',
@@ -124,6 +126,16 @@ const viewBox = VIEW_BOX[props.name]
     <template v-else-if="name === 'copy'">
       <rect x="5.5" y="5.5" width="7" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4" />
       <path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M3.5 10.5V3.5h7" />
+    </template>
+    <template v-else-if="name === 'link'">
+      <path
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M6.5 9.5l3-3M7 4.5l1.3-1.3a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.3 1.3a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8"
+      />
     </template>
     <template v-else-if="name === 'save'">
       <path

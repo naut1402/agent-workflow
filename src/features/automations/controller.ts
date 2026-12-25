@@ -31,6 +31,8 @@ export class AutomationsController extends AbstractController {
   /** Shared snapshot shape giữa `GET /api/automations` (REST) và `/stream` (SSE). */
   private automationsSnapshot(root: string) {
     const now = new Date()
+    const hookProjectId = this.webhookProjectId()
+    const withSecret = hookProjectId ? automationsBusiness.webhookSecretRuleIds(hookProjectId) : new Set<string>()
     return automationsBusiness.listAutomations(root).map((rule) => {
       const state = automationsBusiness.getRuleState(this.projectId, rule.id)
       const evaluation = automationsBusiness.evaluateRuleTriggers(rule.triggers, state, now)
@@ -43,8 +45,26 @@ export class AutomationsController extends AbstractController {
           inFlight: state.inFlight === true,
         },
         nextRunAt: evaluation.nextRunAt,
+        ...(automationsBusiness.webhookTriggerOf(rule)
+          ? {
+              webhook: {
+                configured: withSecret.has(rule.id),
+                url: hookProjectId ? automationsBusiness.webhookPath(hookProjectId, rule.id) : null,
+              },
+            }
+          : {}),
       }
     })
+  }
+
+  /** Webhook định danh project bằng id registry — request không kèm `?project=` thì là project mặc định. */
+  private webhookProjectId(): string | null {
+    return this.projectId || this.ctx.registry.list().defaultId
+  }
+
+  private clearWebhookSecret(ruleId: string): void {
+    const hookProjectId = this.webhookProjectId()
+    if (hookProjectId) automationsBusiness.removeWebhookSecret(hookProjectId, ruleId)
   }
 
   async listAutomations() {
@@ -150,6 +170,7 @@ export class AutomationsController extends AbstractController {
     const result = automationsBusiness.createAutomation(root, parsed.data)
     if ('error' in result) return this.json(result.status, { error: result.error })
 
+    this.clearWebhookSecret(result.automation.id)
     automationsBusiness.syncTriggerRegistry(root, this.projectId || '')
     emitAudit({
       op: 'create',
@@ -231,6 +252,7 @@ export class AutomationsController extends AbstractController {
 
     automationsBusiness.removeFromTriggerRegistry(this.projectId || '', id)
     automationsBusiness.removeRuleRuntime(this.projectId, id)
+    this.clearWebhookSecret(id)
     emitAudit({ op: 'delete', entity: 'automation', identifier: id, projectId: this.projectId })
     emitEntity('deleted', 'automation', { id, projectId: this.projectId })
     return this.ok({ id, deleted: true })
@@ -258,6 +280,75 @@ export class AutomationsController extends AbstractController {
     // Chuỗi action chạy nền — trả run đang `running`, kết quả qua history poll.
     const run = automationsBusiness.runAutomation({ root, projectId: this.projectId, rule, source: 'manual' })
     return this.ok({ run })
+  }
+
+  /** Sinh / xoay secret webhook — secret gốc chỉ có trong response này. */
+  async rotateWebhookSecret() {
+    const gate = this.requireRoot()
+    if ('error' in gate) return gate.error
+    const { root } = gate
+
+    const id = this.c.req.param('id')
+    if (!id || !AUTOMATION_ID_PATTERN.test(id)) return this.badRequest('invalid automation id')
+
+    const rule = automationsBusiness.getAutomation(root, id)
+    if (!rule) return this.notFound('automation not found', { id })
+    if (!automationsBusiness.webhookTriggerOf(rule)) return this.badRequest('automation has no webhook trigger')
+    const hookProjectId = this.webhookProjectId()
+    if (!hookProjectId) return this.json(409, { error: 'project is not registered' })
+
+    const secret = automationsBusiness.rotateWebhookSecret(hookProjectId, id)
+    emitAudit({
+      op: 'update',
+      entity: 'automation',
+      identifier: id,
+      projectId: this.projectId,
+      detail: { action: 'rotate-webhook' },
+    })
+    emitEntity('updated', 'automation', { id, projectId: this.projectId, detail: { action: 'rotate-webhook' } })
+    return this.ok({ secret, url: automationsBusiness.webhookPath(hookProjectId, id) })
+  }
+
+  /** Cổng cho hệ thống ngoài — xem docs/automations/webhook.md §2. */
+  async receiveWebhook() {
+    const target = automationsBusiness.resolveWebhookTarget(
+      this.c.req.param('projectId') ?? '',
+      this.c.req.param('automationId') ?? '',
+      this.webhookToken(),
+    )
+    if ('error' in target) return this.json(target.status, { error: target.error })
+
+    const body = await this.webhookBody()
+    if ('error' in body) return body.error
+
+    const result = await automationsBusiness.startWebhookRun(target, body.value)
+    if ('error' in result) return this.json(result.status, { error: result.error })
+    return this.json(202, result)
+  }
+
+  private webhookToken(): string | null {
+    const bearer = /^Bearer +(\S+)$/i.exec(this.c.req.header('authorization') ?? '')
+    return bearer?.[1] ?? this.c.req.header('x-webhook-token') ?? null
+  }
+
+  private async webhookBody(): Promise<{ value: unknown } | { error: Response }> {
+    const limit = automationsBusiness.WEBHOOK_MAX_BODY_BYTES
+    const tooLarge = () => ({ error: this.json(413, { error: 'payload too large' }) })
+    if (Number(this.c.req.header('content-length')) > limit) return tooLarge()
+
+    const raw = await this.c.req.arrayBuffer()
+    if (raw.byteLength > limit) return tooLarge()
+    if (raw.byteLength === 0) return { value: null }
+
+    const mediaType = (this.c.req.header('content-type') ?? '').split(';')[0].trim().toLowerCase()
+    if (mediaType !== 'application/json') {
+      return { error: this.json(415, { error: 'content-type must be application/json' }) }
+    }
+    try {
+      return { value: JSON.parse(new TextDecoder().decode(raw)) }
+    } catch {
+      return { error: this.badRequest('invalid JSON body') }
+    }
   }
 
   async listRuleRuns() {

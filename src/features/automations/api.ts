@@ -16,7 +16,9 @@ export function registerRoutes(app: Hono<HonoEnv>): void {
   app.post('/api/automations', bind(AutomationsController, 'createAutomation'))
   app.put('/api/automations/:id', bind(AutomationsController, 'updateAutomation'))
   app.post('/api/automations/:id/toggle', bind(AutomationsController, 'toggleAutomation'))
+  app.post('/api/automations/:id/webhook-secret', bind(AutomationsController, 'rotateWebhookSecret'))
   app.post('/api/automations/:id/run', bind(AutomationsController, 'runNow'))
   app.get('/api/automations/:id/runs', bind(AutomationsController, 'listRuleRuns'))
   app.delete('/api/automations/:id', bind(AutomationsController, 'deleteAutomation'))
+  app.post('/api/hooks/:projectId/:automationId', bind(AutomationsController, 'receiveWebhook'))
 }

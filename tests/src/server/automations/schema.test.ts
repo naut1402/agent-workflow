@@ -228,7 +228,7 @@ describe('normaliseAutomationDoc → AutomationRuleRecord', () => {
   })
 
   test('trigger kind lạ chuẩn hoá xong safeParse FAIL (không lọt vào store)', () => {
-    const parsed = AutomationRuleRecord.safeParse(normaliseAutomationDoc(legacyDoc({ kind: 'webhook', url: 'x' })))
+    const parsed = AutomationRuleRecord.safeParse(normaliseAutomationDoc(legacyDoc({ kind: 'slack', url: 'x' })))
 
     expect(parsed.success).toBe(false)
   })

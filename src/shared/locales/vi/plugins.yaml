@@ -1,0 +1,51 @@
+title: Plugins
+subtitle: Plugin Claude Code dùng cho mọi job chạy bằng Claude Code CLI trên máy chạy dashboard.
+marketplaces: Marketplace
+allMarketplaces: Tất cả
+addMarketplace: Thêm marketplace
+updateMarketplace: Cập nhật marketplace
+removeMarketplace: Xoá marketplace
+install: Cài plugin
+uninstall: Gỡ plugin
+enable: Bật plugin
+disable: Tắt plugin
+configure: Cấu hình plugin
+enabled: Đang bật
+disabled: Đang tắt
+search: Tìm plugin
+cancel: Huỷ
+loading: Đang tải…
+working: Đang chạy…
+emptyAvailable: Không có plugin nào để cài.
+emptyInstalled: Chưa cài plugin nào.
+truncated: Đang hiện {shown} / {total} plugin. Gõ từ khoá để thu hẹp.
+confirmUninstall: Gỡ plugin {plugin}? Dữ liệu plugin đã lưu cũng bị xoá.
+confirmRemoveMarketplace: Xoá marketplace {name}? Plugin đã cài từ marketplace này cũng bị gỡ.
+readonly:
+  host: Đang ở chế độ host, thư mục plugin chỉ đọc. Đặt DASHBOARD_PLUGINS_MODE=managed rồi khởi động lại container để cài và sửa plugin tại đây.
+  managed: Không ghi được vào thư mục plugin. Kiểm tra quyền của volume dashboard-home.
+tabs:
+  available: Có thể cài ({count})
+  installed: Đã cài ({count})
+messages:
+  installed: Đã cài {plugin}
+  uninstalled: Đã gỡ {plugin}
+  enabled: Đã bật {plugin}
+  disabled: Đã tắt {plugin}
+  configured: Đã lưu cấu hình {plugin}
+  marketplaceAdded: Đã thêm marketplace {name}
+  marketplaceUpdated: Đã cập nhật marketplace {name}
+  marketplaceRemoved: Đã xoá marketplace {name}
+addDialog:
+  title: Thêm marketplace
+  source: Nguồn
+  placeholder: owner/repo
+  hint: Nhập owner/repo trên GitHub, hoặc URL https:// tới repo git hay file marketplace.json. Plugin chạy được lệnh trên máy này, chỉ thêm nguồn bạn tin.
+  submit: Thêm
+optionsDialog:
+  title: Cấu hình {plugin}
+  empty: Plugin này không có tuỳ chọn nào.
+  required: Bắt buộc
+  secretSet: Đã đặt. Để trống để giữ giá trị hiện tại.
+  secretUnset: Chưa đặt
+  save: Lưu

@@ -19,6 +19,7 @@ modes:
   automations: Automations
   logs: Nhật ký
   statistics: Thống kê
+  plugins: Plugins
 modeDesc:
   monitor: Theo dõi task và pipeline đang chạy.
   editor: Soạn và sửa pipeline cho project hoặc từng task.
@@ -29,6 +30,7 @@ modeDesc:
   automations: Lịch chạy và automation theo sự kiện.
   logs: Nhật ký audit, request, jobs và event.
   statistics: Thống kê usage, thời gian chạy và chi phí.
+  plugins: Thêm marketplace và cài, bật, tắt, cấu hình plugin Claude Code.
 language:
   title: Ngôn ngữ
   desc: Chọn ngôn ngữ hiển thị của giao diện.

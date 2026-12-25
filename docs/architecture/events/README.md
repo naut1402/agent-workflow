@@ -21,6 +21,7 @@ Mỗi file có bảng event + state chart (vòng đời) + flow chart (trigger �
 | Runner | [`runner.md`](runner.md) | Job lifecycle, CRUD runner/connection/provider/command/credential |
 | Automations | [`automations.md`](automations.md) | Rule trigger, chuỗi action, run history |
 | Orchestrator | [`orchestrator.md`](orchestrator.md) | Vòng lặp quyết định điều phối (opt-in) |
+| Plugins | [`plugins.md`](plugins.md) | Marketplace và plugin Claude Code |
 
 ---
 
@@ -30,7 +31,7 @@ Khai báo trong `DashboardEventType` (`eventBus.ts`); có thể xuất hiện kh
 
 | Event | Ghi chú |
 |-------|---------|
-| `webhook.received` / `webhook.triggered` | Epic webhook — không nằm emit survey nhánh logs/events hiện tại |
+| `webhook.triggered` | Chưa có nơi emit. `webhook.received` đã wire, xem [`automations.md`](automations.md) |
 | `usage.recorded` | Token usage — tương tự |
 | `entity.*` cho pipeline-editor / agent-editor | Follow-up CRUD emit — chưa wire (#256). `knowledge` đã wire, xem `automations.md` |
 

@@ -1,8 +1,8 @@
 title: Automations
-subtitle: Trigger (lịch / cron / event) → các bước action chạy task theo trình tự
+subtitle: Trigger (lịch / cron / event / webhook) → các bước action chạy task theo trình tự
 create: Tạo automation
 empty: Chưa có automation nào
-emptyHint: Tạo rule để chạy task theo lịch định trước, định kỳ, theo cron, hoặc khi có domain event trong dự án — chuỗi nhiều bước, bước sau dùng được output bước trước.
+emptyHint: Tạo rule để chạy task theo lịch định trước, định kỳ, theo cron, khi có domain event trong dự án, hoặc khi hệ thống ngoài gọi webhook — chuỗi nhiều bước, bước sau dùng được output bước trước.
 refresh: Làm mới
 loadError: Không tải được danh sách automation
 rule:
@@ -15,6 +15,7 @@ rule:
   deleteConfirm: Xoá automation "{name}"? Lịch sử chạy cũng sẽ bị xoá.
   runNow: Chạy thử ngay
   history: Lịch sử chạy
+  webhook: URL và secret webhook
   nextRun: 'Chạy kế: {time}'
   noNextRun: Không có lịch chạy kế
   lastRun: 'Chạy gần nhất: {time}'
@@ -26,6 +27,8 @@ trigger:
   anyMatchHint: Rule chạy khi BẤT KỲ trigger nào khớp — thêm nhiều nguồn bằng nút "+" bên dưới.
   timer: Thời gian
   event: Event
+  webhook: Webhook
+  webhookHint: Hệ thống ngoài gọi URL riêng của rule. Lưu rule xong sẽ hiện URL và nút tạo secret. Thân JSON của request dùng được trong các bước qua biến trigger.body.
   once: Một lần
   interval: Định kỳ
   cron: Cron
@@ -112,6 +115,7 @@ runSource:
   manual: thủ công
   schedule: lịch
   event: event
+  webhook: webhook
 history:
   empty: Chưa có lần chạy nào
   time: Thời điểm
@@ -144,7 +148,22 @@ form:
   cronRequired: Cần nhập biểu thức cron
   eventTypeRequired: Cần chọn event type
 pending:
-  webhook: 'Webhook (Slack/GitHub gọi vào) và trigger từ integration (comment PR/issue, mention, CI/CD fail, Slack DM) sẽ có ở giai đoạn sau — issue #233.'
+  webhook: 'Trigger từ integration (comment PR/issue, mention, CI/CD fail, Slack DM) và chữ ký webhook kiểu GitHub sẽ có ở giai đoạn sau — issue #233.'
+webhook:
+  title: Webhook — {name}
+  url: URL (POST)
+  usage: 'Gửi secret trong header "Authorization: Bearer …" hoặc "X-Webhook-Token"; body là JSON, tối đa 256 KiB.'
+  secret: Secret
+  secretOnce: Secret chỉ hiện một lần — sao chép ngay. Mất thì tạo secret mới.
+  configured: Đã có secret. Secret cũ không xem lại được; tạo mới sẽ làm secret cũ hết hiệu lực.
+  notConfigured: Chưa có secret — webhook từ chối mọi request cho tới khi tạo.
+  notRegistered: Project này chưa có trong registry nên chưa có URL webhook.
+  generate: Tạo secret
+  rotate: Tạo secret mới
+  rotateConfirm: Tạo secret mới? Secret cũ hết hiệu lực ngay.
+  copyUrl: Sao chép URL
+  copySecret: Sao chép secret
+  close: Đóng
 eventNames:
   job:
     queued: Job vào hàng đợi

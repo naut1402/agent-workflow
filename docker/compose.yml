@@ -34,6 +34,7 @@ services:
       GITHUB_TOKEN: ${GITHUB_TOKEN:-${GH_TOKEN:-}}
       RTK_TELEMETRY_DISABLED: "${RTK_TELEMETRY_DISABLED:-1}"
       RTK_HOOK_ENABLED: "${RTK_HOOK_ENABLED:-1}"
+      DASHBOARD_PLUGINS_MODE: "${DASHBOARD_PLUGINS_MODE:-host}"
     volumes:
       - ${DEV_TEAM_PROJECT_PATH:-${HOME}/workspace}:/data/project
       - dashboard-home:/data/dashboard-home

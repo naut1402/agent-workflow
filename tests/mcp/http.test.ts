@@ -22,7 +22,9 @@ const OPERATE_TOOLS = [
   'review_job_proposal',
   'run_automation',
   'run_task_step',
+  'save_agent',
   'save_knowledge',
+  'save_pipeline_profile',
   'send_task_feedback',
   'toggle_automation',
   'update_automation',
@@ -203,6 +205,17 @@ describe('/mcp mode operator, REST bật JWT', () => {
       const { taskId } = (await call(client, 'create_task', { prompt: 'x', name: 'y' })).data
       expect((await call(client, 'write_artifact', { taskId, name: 'note.md', content: 'abc' })).isError).toBe(false)
       expect((await call(client, 'read_artifact', { taskId, name: 'note.md' })).data.content).toBe('abc')
+      const saved = await call(client, 'save_agent', {
+        name: 'thu-thap',
+        description: 'Agent thu',
+        sections: { role: 'Vai tro thu', workflow: '1. Lam' },
+      })
+      expect(saved.data).toMatchObject({ saved: true, name: 'thu-thap', scope: 'project' })
+      expect((await call(client, 'list_agents')).data.agents.map((a: any) => a.name)).toContain('thu-thap')
+      const pipeline = { version: 1, steps: [{ id: 'thu-thap', agent: 'dashboard:thu-thap', produces: ['digest.md'], hitl: { mode: 'none' } }] }
+      expect((await call(client, 'save_pipeline_profile', { name: 'luot-web', pipeline })).data).toMatchObject({ saved: true, name: 'luot-web' })
+      expect((await call(client, 'list_pipeline_profiles', { name: 'luot-web' })).data.pipeline.steps[0].agent).toBe('dashboard:thu-thap')
+      expect((await call(client, 'save_pipeline_profile', { name: 'hong', pipeline: { steps: [{ id: '__an' }] } })).isError).toBe(true)
       for (const name of ['list_runners', 'list_pipeline_profiles', 'list_agents', 'get_usage_stats', 'list_automation_event_types']) {
         const res = await call(client, name)
         expect({ name, isError: res.isError, text: res.isError ? res.text : '' }).toEqual({ name, isError: false, text: '' })
