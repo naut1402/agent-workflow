@@ -42,7 +42,12 @@ const stubProvider: RunnerProvider = {
     captured.push({ sessionId: req.sessionId, resumeSessionId: req.resumeSessionId, userPrompt: req.userPrompt })
     if (gated) {
       await new Promise<void>((r) => {
-        resolveGate = r
+        // Job của ca trước có thể cũng đang đợi ở đây; mở gate là thả tất cả.
+        const previous = resolveGate
+        resolveGate = () => {
+          previous?.()
+          r()
+        }
       })
     }
     return { ok: true, exitCode: 0, durationMs: 1 }
@@ -132,6 +137,7 @@ afterAll(() => {
 beforeEach(() => {
   captured.length = 0
   gated = false
+  resolveGate?.()
   resolveGate = null
 })
 
