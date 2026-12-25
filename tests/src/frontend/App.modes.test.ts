@@ -51,6 +51,7 @@ const ALL_KEYS = [
   'automations',
   'logs',
   'statistics',
+  'plugins',
 ]
 
 const i18n = createTestI18n('vi')
@@ -170,13 +171,13 @@ describe('App — mode bị tắt (AC-3)', () => {
     expect(wrapper.findComponent(MonitorLayout as any).exists()).toBe(true)
   })
 
-  it('TC-B1: statistics + logs đã tắt → biến mất khỏi sidebar, 7 mode còn lại giữ thứ tự', async () => {
+  it('TC-B1: statistics + logs đã tắt → biến mất khỏi sidebar, các mode còn lại giữ thứ tự', async () => {
     const { container } = buildHarness({ disabled: ['statistics', 'logs'] })
     const wrapper = mountApp(container)
     await flushPromises()
 
     const texts = labels(wrapper)
-    expect(texts).toHaveLength(7)
+    expect(texts).toHaveLength(ALL_KEYS.length - 2)
     expect(texts.join('|')).not.toContain(t('common.modes.statistics'))
     expect(texts.join('|')).not.toContain(t('common.modes.logs'))
     expect(texts[0]).toContain(t('common.modes.monitor'))
