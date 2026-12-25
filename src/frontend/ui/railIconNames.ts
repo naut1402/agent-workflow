@@ -15,4 +15,5 @@ export type RailIconName =
   | 'automations'
   | 'logs'
   | 'statistics'
+  | 'plugins'
   | 'settings'

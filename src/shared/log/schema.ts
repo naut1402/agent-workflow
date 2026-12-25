@@ -46,6 +46,8 @@ export const AUDIT_ENTITIES = [
   'credential',
   'command',
   'mcp-server',
+  'plugin',
+  'plugin-marketplace',
   'artifact',
   'artifact-actions',
   'task-state',

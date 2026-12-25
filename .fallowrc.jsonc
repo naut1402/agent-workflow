@@ -70,8 +70,10 @@
       //   của từng hiện thực không có tham chiếu tĩnh nào.
       // - Nhóm tool MCP kế thừa `AbstractApiTools`: `AbstractMcpServer` gọi `definitions()`
       //   qua kiểu `AbstractMcpTools`, cách hai tầng kế thừa nên Fallow không nối được.
+      // - `ClaudeCliPluginManager`: `PluginsBusiness` chỉ gọi qua interface `PluginManager`.
       "files": [
         "src/backend/http/FormRequest.ts",
+        "src/features/plugins/business/ClaudeCliPluginManager.ts",
         "src/features/runner/business/providers/*.ts",
         "mcp/tools/{AutomationTools,CatalogTools,JobTools,TaskActionTools}.ts"
       ],
@@ -125,6 +127,16 @@
       // Cặp `Dto` / `DtoInput` của `src/shared/type` — test khoá kiểu đầu vào.
       "file": "src/shared/type/dto.ts",
       "exports": ["DtoInput"]
+    },
+    {
+      // `prepareManagedPluginState` — `docker/entrypoint.sh` gọi qua `bun -e`.
+      "file": "src/features/plugins/business/managedPluginState.ts",
+      "exports": ["prepareManagedPluginState"]
+    },
+    {
+      // Test thay CLI thật bằng CLI giả.
+      "file": "src/features/plugins/business/index.ts",
+      "exports": ["setPluginManager"]
     },
     {
       // Test thay driver log (driver giả ghi lại `LogQuery`) rồi trả về mặc định.

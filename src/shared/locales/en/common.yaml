@@ -19,6 +19,7 @@ modes:
   automations: Automations
   logs: Logs
   statistics: Statistics
+  plugins: Plugins
 modeDesc:
   monitor: Watch running tasks and pipelines.
   editor: Author and edit pipelines per project or per task.
@@ -29,6 +30,7 @@ modeDesc:
   automations: Scheduled and event-driven automations.
   logs: Audit, request, job and event logs.
   statistics: Usage, runtime and cost statistics.
+  plugins: Add marketplaces and install, enable, disable and configure Claude Code plugins.
 language:
   title: Language
   desc: Choose the display language of the interface.

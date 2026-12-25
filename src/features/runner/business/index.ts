@@ -78,6 +78,8 @@ export {
   deleteCustomCommand,
 } from './commands.js'
 export { resolveAgent, resolveAgentFilePath, normalizeAgentRef, describeAgentSearchPaths } from './agentResolver.js'
+export { runCliProcess } from './providers/cliProcess.js'
+export type { ProcResult } from './providers/cliProcess.js'
 export {
   getProvider,
   listProviderIds,
