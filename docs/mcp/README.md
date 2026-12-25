@@ -61,7 +61,7 @@ Tách ngay đầu trang vì đây là chỗ người đọc hay đi nhầm nhán
 |---|---|
 | `readonly` (mặc định) | 20 tool đọc — `list_projects` · `get_project` · `get_knowledge_bundle` · `list_tasks` · `get_task_state` · `get_task_context` · `list_artifacts` · `read_artifact` · `get_job` · `get_job_log` · `get_job_proposal` · `list_jobs` · `list_runners` · `list_automations` · `list_automation_runs` · `list_automation_event_types` · `list_pipeline_profiles` · `list_agents` · `list_knowledge` · `get_usage_stats` |
 | `full` | 20 tool trên + 4 tool ghi — `add_project` · `create_qa` · `remove_project` · `orchestrator_decide` |
-| `operator` | 24 tool trên + 13 tool thao tác — `create_task` · `run_task_step` · `send_task_feedback` · `resolve_task_gate` · `write_artifact` · `cancel_job` · `review_job_proposal` · `create_automation` · `update_automation` · `toggle_automation` · `run_automation` · `delete_automation` · `save_knowledge` |
+| `operator` | 24 tool trên + 15 tool thao tác — `create_task` · `run_task_step` · `send_task_feedback` · `resolve_task_gate` · `write_artifact` · `cancel_job` · `review_job_proposal` · `create_automation` · `update_automation` · `toggle_automation` · `run_automation` · `delete_automation` · `save_knowledge` · `save_pipeline_profile` · `save_agent` |
 
 Mode **lọc ở khâu đăng ký**, không phải lúc gọi: tool ngoài quyền **biến khỏi `tools/list`** chứ không hiện ra rồi bị từ chối. Thứ tự ưu tiên và cách xử lý giá trị sai ở [`server.md`](server.md) §3.
 
@@ -71,5 +71,5 @@ Mode **lọc ở khâu đăng ký**, không phải lúc gọi: tool ngoài quy�
 
 | File | Nội dung |
 |---|---|
-| [`server.md`](server.md) | Vai inbound: bảng 37 tool, cách chạy và khai `mcpServers`, mode vận hành, tham chiếu field / output / mã lỗi / annotations từng tool, hợp đồng envelope, ví dụ, giới hạn |
+| [`server.md`](server.md) | Vai inbound: bảng 39 tool, cách chạy và khai `mcpServers`, mode vận hành, tham chiếu field / output / mã lỗi / annotations từng tool, hợp đồng envelope, ví dụ, giới hạn |
 | [`client.md`](client.md) | Vai outbound: store `mcp-servers.json`, 3 transport, chốt endpoint, masking secret, 4 route API, cách runner tiêu thụ |
