@@ -1,0 +1,35 @@
+# Profile "lướt web định kỳ" — thu thập thông tin từ danh sách trang trong
+# request.md rồi dựng trang nháp trên ui-builder. Không có cổng duyệt: profile
+# này để automation chạy theo lịch hoặc webhook.
+#
+# Cài đặt: docs/automations/daily-web-digest.md
+
+version: 1
+
+defaults:
+  review_retry_max: 2
+  auto_review: false
+  export_json: false
+
+steps:
+  - export_key: web_collector
+    id: web-collector
+    name: Thu thập
+    agent: dashboard:web-collector
+    skills: []
+    produces:
+      - digest.md
+    knowledge_inputs: []
+    hitl:
+      mode: none
+
+  - export_key: page_drafter
+    id: page-drafter
+    name: Trang nháp
+    agent: dashboard:page-drafter
+    skills: []
+    produces:
+      - page.md
+    knowledge_inputs: []
+    hitl:
+      mode: none

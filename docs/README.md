@@ -30,8 +30,10 @@ Giới thiệu sản phẩm và hướng dẫn chạy nhanh: [`../README.md`](..
 
 ## Mẫu dùng lại
 
-- **[`template/pipeline/`](template/pipeline/)** — pipeline mặc định, override theo task, cấu hình orchestrator từ xa.
+- **[`template/pipeline/`](template/pipeline/)** — pipeline mặc định, override theo task, cấu hình orchestrator từ xa, profile dựng sẵn.
 - **[`template/agents/`](template/agents/)** — bộ agent template cho từng bước của pipeline.
+- **[`template/custom-agents/`](template/custom-agents/)** — agent tuỳ biến dựng sẵn, chép vào `.dev-team-agent/custom-agents/` của project.
+- **[`automations/daily-web-digest.md`](automations/daily-web-digest.md)** — mẫu lướt web định kỳ: lấy thông tin, lưu kết quả, dựng trang nháp trên ui-builder.
 
 ## Vận hành & triển khai
 

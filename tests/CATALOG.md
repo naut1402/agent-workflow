@@ -51,7 +51,7 @@ Quy ước: [`docs/agent-rules/testing.md`](../docs/agent-rules/testing.md) §3�
 | `tests/src/features/notifications/composables` | vitest | `features/notifications/lib`, `features/notifications/composables`, `frontend/composables` | 1 | `npx vitest run tests/src/features/notifications/composables` |
 | `tests/src/features/notifications/lib` | vitest | `features/notifications/lib` | 2 | `npx vitest run tests/src/features/notifications/lib` |
 | `tests/src/features/pipeline-editor` | vitest | — | 1 | `npx vitest run tests/src/features/pipeline-editor/*.test.ts` |
-| `tests/src/features/pipeline-editor/business` | bun | `features/pipeline-editor/business` | 5 | `bun test tests/src/features/pipeline-editor/business` |
+| `tests/src/features/pipeline-editor/business` | bun | `features/pipeline-editor/business` | 6 | `bun test tests/src/features/pipeline-editor/business` |
 | `tests/src/features/pipeline-editor/components` | vitest | `features/pipeline-editor/components`, `features/pipeline-editor/scripts`, `features/runner/scripts` | 9 | `npx vitest run tests/src/features/pipeline-editor/components` |
 | `tests/src/features/pipeline-editor/composables` | vitest | `features/pipeline-editor/composables`, `features/pipeline-editor/scripts` | 1 | `npx vitest run tests/src/features/pipeline-editor/composables` |
 | `tests/src/features/pipeline-editor/lib` | vitest | `features/pipeline-editor/lib`, `frontend/lib` | 5 | `npx vitest run tests/src/features/pipeline-editor/lib` |
