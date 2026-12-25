@@ -30,7 +30,7 @@ Khai báo trong `DashboardEventType` (`eventBus.ts`); có thể xuất hiện kh
 
 | Event | Ghi chú |
 |-------|---------|
-| `webhook.received` / `webhook.triggered` | Epic webhook — không nằm emit survey nhánh logs/events hiện tại |
+| `webhook.triggered` | Chưa có nơi emit. `webhook.received` đã wire, xem [`automations.md`](automations.md) |
 | `usage.recorded` | Token usage — tương tự |
 | `entity.*` cho pipeline-editor / agent-editor | Follow-up CRUD emit — chưa wire (#256). `knowledge` đã wire, xem `automations.md` |
 
