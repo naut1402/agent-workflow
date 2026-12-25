@@ -51,7 +51,12 @@ const stubProvider: RunnerProvider = {
   async execute(_req: ExecuteRequest): Promise<ExecuteResult> {
     if (gated) {
       await new Promise<void>((r) => {
-        resolveGate = r
+        // Job của ca trước có thể cũng đang đợi ở đây; mở gate là thả tất cả.
+        const previous = resolveGate
+        resolveGate = () => {
+          previous?.()
+          r()
+        }
       })
     }
     return { ok: true, exitCode: 0, durationMs: 1 }
@@ -296,6 +301,7 @@ afterAll(() => {
 })
 afterEach(() => {
   gated = false
+  resolveGate?.()
   resolveGate = null
 })
 
