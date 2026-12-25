@@ -32,6 +32,7 @@ docker login ghcr.io -u <github-user>            # một lần, dán PAT classic
 | `DEVTEAM_MCP_HTTP_TOKEN` | Tuỳ chọn | Bearer token (≥ 32 ký tự) mở MCP qua HTTP ở `/mcp` | `/mcp` tắt (404). Chi tiết: [`docs/mcp/server.md`](mcp/server.md) §2.4 |
 | `DEVTEAM_MCP_HTTP_MODE` | Tuỳ chọn | Mode của MCP qua HTTP — `readonly`, `full` hoặc `operator` | Mặc định `readonly` |
 | `DASHBOARD_IMAGE` | Tuỳ chọn | Image để chạy; `install.sh --release=x.y.z` tự ghi | Build tại chỗ, `dev-team-dashboard:local` |
+| `DASHBOARD_PLUGINS_MODE` | Tuỳ chọn | Nơi chứa plugin Claude Code: `host` (thư mục của host, chỉ đọc) hoặc `managed` (volume `dashboard-home`, cài và sửa được từ mode Plugins) | Mặc định `host`. Giá trị lạ → cảnh báo rồi dùng `host`. Chi tiết: [`docs/plugins/README.md`](plugins/README.md) §4 |
 | `RTK_VERSION` | Tuỳ chọn | Pin phiên bản rtk lúc **build image** (`docker/`) | Lấy release mới nhất lúc build |
 | `RTK_REFRESH` | Tuỳ chọn | Phá cache layer cài rtk — truyền từ dòng lệnh lúc build, không đặt trong `.env` | Trống; Docker tái dùng layer cũ |
 | `RTK_HOOK_ENABLED` | Tuỳ chọn | Bật/tắt hook nén output của rtk trong container | Mặc định `1` (bật) |

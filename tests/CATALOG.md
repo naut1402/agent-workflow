@@ -51,11 +51,12 @@ Quy ước: [`docs/agent-rules/testing.md`](../docs/agent-rules/testing.md) §3�
 | `tests/src/features/notifications/composables` | vitest | `features/notifications/lib`, `features/notifications/composables`, `frontend/composables` | 1 | `npx vitest run tests/src/features/notifications/composables` |
 | `tests/src/features/notifications/lib` | vitest | `features/notifications/lib` | 2 | `npx vitest run tests/src/features/notifications/lib` |
 | `tests/src/features/pipeline-editor` | vitest | — | 1 | `npx vitest run tests/src/features/pipeline-editor/*.test.ts` |
-| `tests/src/features/pipeline-editor/business` | bun | `features/pipeline-editor/business` | 5 | `bun test tests/src/features/pipeline-editor/business` |
+| `tests/src/features/pipeline-editor/business` | bun | `features/pipeline-editor/business` | 6 | `bun test tests/src/features/pipeline-editor/business` |
 | `tests/src/features/pipeline-editor/components` | vitest | `features/pipeline-editor/components`, `features/pipeline-editor/scripts`, `features/runner/scripts` | 9 | `npx vitest run tests/src/features/pipeline-editor/components` |
 | `tests/src/features/pipeline-editor/composables` | vitest | `features/pipeline-editor/composables`, `features/pipeline-editor/scripts` | 1 | `npx vitest run tests/src/features/pipeline-editor/composables` |
 | `tests/src/features/pipeline-editor/lib` | vitest | `features/pipeline-editor/lib`, `frontend/lib` | 5 | `npx vitest run tests/src/features/pipeline-editor/lib` |
 | `tests/src/features/pipeline-editor/scripts` | vitest | `features/pipeline-editor/scripts` | 2 | `npx vitest run tests/src/features/pipeline-editor/scripts` |
+| `tests/src/features/plugins/components` | vitest | `features/plugins/components`, `features/plugins/scripts` | 1 | `npx vitest run tests/src/features/plugins/components` |
 | `tests/src/features/quick-action/components` | vitest | `features/quick-action/components`, `features/quick-action/scripts`, `features/runner/scripts` | 1 | `npx vitest run tests/src/features/quick-action/components` |
 | `tests/src/features/quick-action/composables` | vitest | `features/quick-action/composables` | 1 | `npx vitest run tests/src/features/quick-action/composables` |
 | `tests/src/features/quick-action/lib` | vitest | `features/quick-action/lib` | 1 | `npx vitest run tests/src/features/quick-action/lib` |
@@ -84,10 +85,10 @@ Quy ước: [`docs/agent-rules/testing.md`](../docs/agent-rules/testing.md) §3�
 | `tests/src/server` | bun | `features/settings/business`, `backend/lib`, `backend/registry.ts` | 3 | `bun test tests/src/server/*.test.ts` |
 | `tests/src/server/agents` | bun | `features/agent-editor/business` | 5 | `bun test tests/src/server/agents` |
 | `tests/src/server/artifactActions` | bun | `features/monitor/business`, `features/monitor/schemas` | 1 | `bun test tests/src/server/artifactActions` |
-| `tests/src/server/automations` | bun | `features/automations/business`, `backend/events`, `features/automations/schemas` | 11 | `bun test tests/src/server/automations` |
+| `tests/src/server/automations` | bun | `features/automations/business`, `backend/events`, `features/automations/schemas` | 12 | `bun test tests/src/server/automations` |
 | `tests/src/server/catalog` | bun | `features/pipeline-editor/business`, `features/agent-editor/business` | 5 | `bun test tests/src/server/catalog` |
 | `tests/src/server/chat` | bun | `features/runner/business`, `features/monitor/business`, `features/nl-chat/business` | 10 | `bun test tests/src/server/chat` |
-| `tests/src/server/features` | bun | `backend/apiServer.ts`, `backend/events`, `backend/http` | 1 | `bun test tests/src/server/features` |
+| `tests/src/server/features` | bun | `features/plugins/business`, `backend/apiServer.ts`, `backend/events` | 3 | `bun test tests/src/server/features` |
 | `tests/src/server/github` | bun | `features/monitor/business`, `backend/apiServer.ts`, `backend/registry.ts` | 2 | `bun test tests/src/server/github` |
 | `tests/src/server/http` | bun | `backend/http`, `backend/apiServer.ts`, `features/runner/business` | 45 | `bun test tests/src/server/http` |
 | `tests/src/server/i18n` | bun | `shared/lib`, `backend/apiServer.ts`, `backend/registry.ts` | 3 | `bun test tests/src/server/i18n` |

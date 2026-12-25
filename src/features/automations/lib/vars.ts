@@ -2,6 +2,7 @@
  * Biến tham chiếu giữa trigger ↔ các bước action (#233):
  * - `{{trigger.kind}}`, `{{trigger.type}}`, `{{trigger.payload.<path>}}` —
  *   context trigger (event mang payload gốc; timer mang lịch).
+ * - `{{trigger.body.<path>}}` — thân JSON của request (chỉ trigger webhook).
  * - `{{steps.N.taskId}}`, `{{steps.N.jobId}}`, `{{steps.N.status}}`,
  *   `{{steps.N.stdout}}`, `{{steps.N.artifacts.<name>}}` — output bước thứ N
  *   (N bắt đầu từ 1, theo thứ tự actions).
@@ -13,10 +14,12 @@
 import type { AutomationRun, AutomationStepResult } from '../schemas/automation.js'
 
 export interface TriggerContext {
-  kind: 'event' | 'timer' | 'manual'
+  kind: 'event' | 'timer' | 'webhook' | 'manual'
   /** Event type gốc (kind=event) hoặc biểu thức lặp (kind=timer). */
   type?: string
   payload: Record<string, unknown>
+  /** Thân JSON của request (kind=webhook). */
+  body?: unknown
 }
 
 export type StepContext = AutomationStepResult
@@ -79,19 +82,27 @@ export function substituteVarsInRecord<T extends Record<string, unknown>>(
   return out as T
 }
 
+function triggerSkeleton(hasEventTrigger: boolean, hasWebhookTrigger: boolean): TriggerContext {
+  if (hasWebhookTrigger) return { kind: 'webhook', payload: {}, body: { '<field>': '…' } }
+  if (hasEventTrigger) return { kind: 'event', type: '<event-type>', payload: { '<field>': '…' } }
+  return {
+    kind: 'timer',
+    type: '<once|interval|cron>',
+    payload: { startAt: '<ISO>', everyMs: 60000, expr: '0 9 * * *' },
+  }
+}
+
 /**
  * Context biến dạng "schema" cho form tooltip: cấu trúc biến có thể dùng tại
  * vị trí bước `stepIndex` (1-based) — trigger + các bước trước nó, value là
  * ví dụ dạng (không phải dữ liệu run thật).
  */
-export function varsSkeletonForStep(stepIndex: number, hasEventTrigger: boolean): AutomationVarsContext {
-  const trigger: TriggerContext = hasEventTrigger
-    ? { kind: 'event', type: '<event-type>', payload: { '<field>': '…' } }
-    : {
-        kind: 'timer',
-        type: '<once|interval|cron>',
-        payload: { startAt: '<ISO>', everyMs: 60000, expr: '0 9 * * *' },
-      }
+export function varsSkeletonForStep(
+  stepIndex: number,
+  hasEventTrigger: boolean,
+  hasWebhookTrigger = false,
+): AutomationVarsContext {
+  const trigger = triggerSkeleton(hasEventTrigger, hasWebhookTrigger)
   const steps: StepContext[] = []
   for (let i = 1; i < stepIndex; i++) {
     steps.push({

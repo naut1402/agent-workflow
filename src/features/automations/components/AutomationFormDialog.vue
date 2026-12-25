@@ -8,7 +8,7 @@ import Icon from '../../../frontend/ui/Icon.vue'
 import { varsSkeletonForStep } from '../lib/vars'
 import type { AutomationListItem } from '../scripts/automationsApi'
 import type { AutomationFormOptions } from '../scripts/automationsApi'
-import type { AutomationActionKind, CreateAutomationRequest, UpdateAutomationRequest } from '../schemas/automation'
+import type { AutomationActionKind, AutomationTriggerKind, CreateAutomationRequest, UpdateAutomationRequest } from '../schemas/automation'
 
 const props = defineProps<{
   visible: boolean
@@ -32,7 +32,7 @@ const emit = defineEmits<{
 
 const { t } = useI18nHelpers()
 
-type TriggerKind = 'timer' | 'event'
+type TriggerKind = AutomationTriggerKind
 type RepeatMode = 'once' | 'interval' | 'cron'
 type IntervalUnit = 'minute' | 'hour' | 'day'
 type ActionMode = 'create' | 'existing'
@@ -198,8 +198,8 @@ watch(
           return row
         }
         const row = newTriggerRow()
-        row.kind = 'event'
-        row.eventType = tr.eventType
+        row.kind = tr.kind
+        if (tr.kind === 'event') row.eventType = tr.eventType
         return row
       })
       form.actions = rule.actions.map((a): ActionRow => {
@@ -252,7 +252,7 @@ const triggerErrors = computed(() =>
       }
       return ''
     }
-    if (!row.eventType.trim()) return t('automations.form.eventTypeRequired')
+    if (row.kind === 'event' && !row.eventType.trim()) return t('automations.form.eventTypeRequired')
     return ''
   }),
 )
@@ -377,10 +377,12 @@ const commandRunnerOptions = computed<CComboSelectOption[]>(() =>
 // ── Biến tham chiếu ─────────────────────────────────────────────────────────
 
 const hasEventTrigger = computed(() => form.triggers.some((row) => row.kind === 'event' && row.eventType.trim()))
+const hasWebhookTrigger = computed(() => form.triggers.some((row) => row.kind === 'webhook'))
 
 /** Danh sách path biến dùng được tại bước N (1-based) — chips copy được. */
 function varPathsFor(stepIndex: number): string[] {
   const paths = ['trigger.kind', 'trigger.type', 'trigger.payload']
+  if (hasWebhookTrigger.value) paths.push('trigger.body')
   for (let i = 1; i < stepIndex; i++) {
     paths.push(`steps.${i}.taskId`, `steps.${i}.jobId`, `steps.${i}.status`, `steps.${i}.stdout`)
   }
@@ -388,7 +390,7 @@ function varPathsFor(stepIndex: number): string[] {
 }
 
 function varsOverviewFor(stepIndex: number): string {
-  return JSON.stringify(varsSkeletonForStep(stepIndex, hasEventTrigger.value), null, 2)
+  return JSON.stringify(varsSkeletonForStep(stepIndex, hasEventTrigger.value, hasWebhookTrigger.value), null, 2)
 }
 
 /** `steps.1.stdout` → token `{{…}}` — dựng trong script để template parser không nhầm interpolation. */
@@ -440,6 +442,7 @@ function buildTriggers(): CreateAutomationRequest['triggers'] {
             : { mode: 'once' as const }
       return { kind: 'timer' as const, startAt: localInputToIso(row.startAt), repeat }
     }
+    if (row.kind === 'webhook') return { kind: 'webhook' as const }
     return { kind: 'event' as const, eventType: row.eventType.trim() }
   })
 }
@@ -541,6 +544,10 @@ function submit(): void {
               <input v-model="row.kind" type="radio" :value="`event`" :name="`trigger-kind-${i}`" />
               {{ t('automations.trigger.event') }}
             </label>
+            <label class="chip-select" :class="{ active: row.kind === 'webhook' }">
+              <input v-model="row.kind" type="radio" :value="`webhook`" :name="`trigger-kind-${i}`" />
+              {{ t('automations.trigger.webhook') }}
+            </label>
           </div>
           <button
             type="button"
@@ -590,6 +597,8 @@ function submit(): void {
             <span class="field-hint">{{ t('automations.trigger.cronHint') }}</span>
           </label>
         </template>
+
+        <p v-else-if="row.kind === 'webhook'" class="field-hint">{{ t('automations.trigger.webhookHint') }}</p>
 
         <div v-else class="field">
           <span class="field-label">{{ t('automations.trigger.eventType') }}</span>

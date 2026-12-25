@@ -1,0 +1,51 @@
+title: Plugins
+subtitle: Claude Code plugins used by every job that runs through the Claude Code CLI on the dashboard host.
+marketplaces: Marketplaces
+allMarketplaces: All
+addMarketplace: Add marketplace
+updateMarketplace: Update marketplace
+removeMarketplace: Remove marketplace
+install: Install plugin
+uninstall: Uninstall plugin
+enable: Enable plugin
+disable: Disable plugin
+configure: Configure plugin
+enabled: Enabled
+disabled: Disabled
+search: Search plugins
+cancel: Cancel
+loading: Loading…
+working: Working…
+emptyAvailable: No plugins to install.
+emptyInstalled: No plugins installed yet.
+truncated: Showing {shown} of {total} plugins. Type a keyword to narrow the list.
+confirmUninstall: Uninstall {plugin}? Its saved data is deleted too.
+confirmRemoveMarketplace: Remove marketplace {name}? Plugins installed from it are uninstalled too.
+readonly:
+  host: Host mode is on and the plugin folder is read-only. Set DASHBOARD_PLUGINS_MODE=managed and restart the container to manage plugins here.
+  managed: The plugin folder is not writable. Check the permissions of the dashboard-home volume.
+tabs:
+  available: Available ({count})
+  installed: Installed ({count})
+messages:
+  installed: Installed {plugin}
+  uninstalled: Uninstalled {plugin}
+  enabled: Enabled {plugin}
+  disabled: Disabled {plugin}
+  configured: Saved configuration for {plugin}
+  marketplaceAdded: Added marketplace {name}
+  marketplaceUpdated: Updated marketplace {name}
+  marketplaceRemoved: Removed marketplace {name}
+addDialog:
+  title: Add marketplace
+  source: Source
+  placeholder: owner/repo
+  hint: Enter a GitHub owner/repo, or an https:// URL of a git repository or marketplace.json file. Plugins can run commands on this machine, so only add sources you trust.
+  submit: Add
+optionsDialog:
+  title: Configure {plugin}
+  empty: This plugin has no options.
+  required: Required
+  secretSet: Set. Leave empty to keep the current value.
+  secretUnset: Not set
+  save: Save

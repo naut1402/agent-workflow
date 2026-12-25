@@ -7,6 +7,7 @@ import type { ToolDef } from '../AbstractMcpTools.js'
 import { ProjectRef } from './ProjectTools.js'
 
 const project = ProjectRef.optional()
+const AgentSection = z.string().max(100_000)
 
 export class CatalogTools extends AbstractApiTools {
   definitions(): ToolDef[] {
@@ -21,12 +22,54 @@ export class CatalogTools extends AbstractApiTools {
           this.call('GET', '/api/pipeline-profiles', { project: projectId, query: { name } }),
       }),
       this.tool({
+        name: 'save_pipeline_profile',
+        access: 'operate',
+        title: 'Save pipeline profile',
+        description:
+          'Create a pipeline profile, or replace the one with the same name. `pipeline` has the shape '
+          + '`list_pipeline_profiles` returns for one profile.',
+        input: {
+          project,
+          name: z.string().min(1).max(100),
+          pipeline: z
+            .object({ steps: z.array(z.record(z.string(), z.unknown())).min(1).max(50) })
+            .passthrough(),
+        },
+        run: ({ project: projectId, name, pipeline }) =>
+          this.call('POST', '/api/pipeline-profiles', { project: projectId, body: { name, pipeline } }),
+      }),
+      this.tool({
         name: 'list_agents',
         access: 'read',
         title: 'List custom agents',
         description: 'List custom agents available to a project (project and global scope).',
         input: { project },
         run: ({ project: projectId }) => this.call('GET', '/api/custom-agents', { project: projectId }),
+      }),
+      this.tool({
+        name: 'save_agent',
+        access: 'operate',
+        title: 'Save custom agent',
+        description:
+          'Create a custom agent of the project, or replace the one with the same name. A pipeline step '
+          + 'refers to it as `dashboard:<name>`.',
+        input: {
+          project,
+          name: z.string().min(1).max(100),
+          description: z.string().max(1000).optional(),
+          model: z.string().min(1).max(100).optional(),
+          skills: z.array(z.string().min(1).max(200)).max(32).optional(),
+          sections: z
+            .object({
+              role: AgentSection.optional(),
+              workflow: AgentSection.optional(),
+              guardrail: AgentSection.optional(),
+              output: AgentSection.optional(),
+            })
+            .describe('Body of the agent prompt, one markdown text per section.'),
+        },
+        run: ({ project: projectId, ...draft }) =>
+          this.call('POST', '/api/custom-agents', { project: projectId, body: { draft, scope: 'project' } }),
       }),
       this.tool({
         name: 'list_knowledge',

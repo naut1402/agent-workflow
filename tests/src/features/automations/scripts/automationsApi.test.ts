@@ -7,6 +7,7 @@ import {
   fetchAutomationFormOptions,
   fetchAutomationRuns,
   fetchAutomations,
+  rotateAutomationWebhookSecret,
   runAutomationNow,
   toggleAutomation,
   updateAutomation,
@@ -127,6 +128,14 @@ describe('mutation — method / path / body', () => {
 
     const [url, init] = lastCall()
     expect(url).toBe('/api/automations/rule-a/run?project=P1')
+    expect(init.method).toBe('POST')
+  })
+
+  it('rotateAutomationWebhookSecret → POST /api/automations/:id/webhook-secret', async () => {
+    await rotateAutomationWebhookSecret('rule-a', 'P1')
+
+    const [url, init] = lastCall()
+    expect(url).toBe('/api/automations/rule-a/webhook-secret?project=P1')
     expect(init.method).toBe('POST')
   })
 

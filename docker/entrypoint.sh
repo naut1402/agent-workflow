@@ -14,6 +14,20 @@ if [ -f /etc/ssl/corp-ca/env.sh ]; then
   . /etc/ssl/corp-ca/env.sh
 fi
 
+# host: ~/.claude/plugins trỏ vào mount :ro của host · managed: nằm trong volume dashboard-home.
+# Chi tiết: docs/plugins/README.md §4.
+case "${DASHBOARD_PLUGINS_MODE:-host}" in
+  managed) DASHBOARD_PLUGINS_MODE=managed ;;
+  host) DASHBOARD_PLUGINS_MODE=host ;;
+  *)
+    echo "[dev-team-dashboard] WARNING: DASHBOARD_PLUGINS_MODE=${DASHBOARD_PLUGINS_MODE} không hợp lệ — dùng host" >&2
+    DASHBOARD_PLUGINS_MODE=host
+    ;;
+esac
+export DASHBOARD_PLUGINS_MODE
+MANAGED_PLUGINS_DIR=/data/dashboard-home/claude-plugins
+MANAGED_PLUGINS_STATE=/data/dashboard-home/claude-plugins-state.json
+
 RUN_UID="${PUID:-${HOST_UID:-1001}}"
 RUN_GID="${PGID:-${HOST_GID:-1001}}"
 
@@ -137,6 +151,8 @@ ensure_project_dev_team_writable
 fix_project_tree_writable
 
 seed_bundled_plugin() {
+  # Volume sống qua các bản image: chép vào đó thì bản cũ che mất bản trong /opt/bundled-plugins.
+  [ "$DASHBOARD_PLUGINS_MODE" = "host" ] || return 0
   src=/opt/bundled-plugins/dev-agent-teams
   dest_root=/home/dashboard/.claude/plugins/cache/bundled/dev-agent-teams/0.0.0
   if [ ! -d "$src/agents" ]; then
@@ -150,6 +166,54 @@ seed_bundled_plugin() {
   mkdir -p "$dest_root" 2>/dev/null || return 0
   cp -a "$src/." "$dest_root/" 2>/dev/null || return 0
   own /home/dashboard/.claude/plugins
+}
+
+seed_managed_plugins() {
+  seed_tmp="$MANAGED_PLUGINS_DIR.seed"
+  plugins_link=/home/dashboard/.claude/plugins
+  seed_src=""
+  if [ -d /mnt/host-claude/plugins ]; then
+    seed_src=/mnt/host-claude/plugins
+  elif [ -d "$plugins_link" ] && [ ! -L "$plugins_link" ]; then
+    seed_src="$plugins_link"
+  fi
+
+  rm -rf "$seed_tmp"
+  if [ -n "$seed_src" ]; then
+    echo "[dev-team-dashboard] seed plugins: $seed_src → $MANAGED_PLUGINS_DIR"
+    if ! cp -R "$seed_src" "$seed_tmp"; then
+      echo "[dev-team-dashboard] WARNING: seed plugins lỗi — bắt đầu với thư mục plugin trống" >&2
+      rm -rf "$seed_tmp"
+    fi
+  fi
+  mkdir -p "$seed_tmp" && mv "$seed_tmp" "$MANAGED_PLUGINS_DIR"
+}
+
+# Phải chạy sau sync_claude_auth: bước đó cp đè settings.json và .credentials.json từ host.
+setup_managed_plugins() {
+  [ "$DASHBOARD_PLUGINS_MODE" = "managed" ] || return 0
+  claude_dir=/home/dashboard/.claude
+
+  if [ ! -d "$MANAGED_PLUGINS_DIR" ] && ! seed_managed_plugins; then
+    echo "[dev-team-dashboard] WARNING: không tạo được $MANAGED_PLUGINS_DIR — giữ thư mục plugin hiện có" >&2
+    return 0
+  fi
+
+  mkdir -p "$claude_dir"
+  if ! { rm -rf "$claude_dir/plugins" && ln -s "$MANAGED_PLUGINS_DIR" "$claude_dir/plugins"; }; then
+    echo "[dev-team-dashboard] WARNING: không trỏ được $claude_dir/plugins → $MANAGED_PLUGINS_DIR" >&2
+    return 0
+  fi
+
+  if ! PLUGINS_CONFIG_DIR="$claude_dir" PLUGINS_STATE_FILE="$MANAGED_PLUGINS_STATE" bun -e '
+    const m = await import("/app/src/features/plugins/business/managedPluginState.ts")
+    m.prepareManagedPluginState(process.env.PLUGINS_CONFIG_DIR, process.env.PLUGINS_STATE_FILE)
+  '; then
+    echo "[dev-team-dashboard] WARNING: không khôi phục được cấu hình plugin từ $MANAGED_PLUGINS_STATE" >&2
+  fi
+
+  own "$MANAGED_PLUGINS_DIR" "$MANAGED_PLUGINS_STATE" "$claude_dir"
+  echo "[dev-team-dashboard] plugins mode=managed → $MANAGED_PLUGINS_DIR"
 }
 
 ensure_claude_json() {
@@ -217,7 +281,7 @@ sync_claude_auth() {
     echo "[dev-team-dashboard] WARNING: $host_json is a directory (host ~/.claude.json missing)" >&2
   fi
 
-  if [ -d "$host_dir/plugins" ]; then
+  if [ "$DASHBOARD_PLUGINS_MODE" = "host" ] && [ -d "$host_dir/plugins" ]; then
     rm -rf "$dest_dir/plugins"
     ln -s "$host_dir/plugins" "$dest_dir/plugins"
   fi
@@ -338,6 +402,7 @@ if [ -d /mnt/host-cursor ]; then
 fi
 sync_cursor_cli_auth
 
+setup_managed_plugins || true
 ensure_claude_json
 seed_bundled_plugin
 

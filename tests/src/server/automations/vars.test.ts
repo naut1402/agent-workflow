@@ -90,4 +90,10 @@ describe('varsSkeletonForStep (tooltip form)', () => {
     expect(step2.steps[0].stdout).toBeDefined()
     expect(step2.steps[0].artifacts).toBeDefined()
   })
+
+  test('có trigger webhook thì skeleton mang body', () => {
+    const { trigger } = varsSkeletonForStep(1, false, true)
+    expect(trigger.kind).toBe('webhook')
+    expect(trigger.body).toBeDefined()
+  })
 })

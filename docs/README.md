@@ -16,7 +16,10 @@ Giới thiệu sản phẩm và hướng dẫn chạy nhanh: [`../README.md`](..
 
 ## Tích hợp
 
+- **[`automations/webhook.md`](automations/webhook.md)** — cho hệ thống ngoài (script, cron, CI, agent khác) kích hoạt automation rule qua HTTP: endpoint, secret, mã lỗi, biến `trigger.body`.
 - **[`mcp/`](mcp/README.md)** — tài liệu MCP hai vai: dashboard **làm** MCP server (`bun run mcp` — 11 tool, mode `readonly`/`full`) và dashboard **gọi** MCP server khác (tab MCP của Runner Config). Dùng khi khai `mcpServers` cho Claude Code, hoặc khi cần field/ràng buộc/mã lỗi của một tool cụ thể.
+
+- **[`plugins/`](plugins/README.md)** — quản lý marketplace và plugin Claude Code từ dashboard: thao tác, API, chế độ `host` / `managed` khi chạy Docker.
 
 ## Giao diện
 
@@ -30,8 +33,10 @@ Giới thiệu sản phẩm và hướng dẫn chạy nhanh: [`../README.md`](..
 
 ## Mẫu dùng lại
 
-- **[`template/pipeline/`](template/pipeline/)** — pipeline mặc định, override theo task, cấu hình orchestrator từ xa.
+- **[`template/pipeline/`](template/pipeline/)** — pipeline mặc định, override theo task, cấu hình orchestrator từ xa, profile dựng sẵn.
 - **[`template/agents/`](template/agents/)** — bộ agent template cho từng bước của pipeline.
+- **[`template/custom-agents/`](template/custom-agents/)** — agent tuỳ biến dựng sẵn, chép vào `.dev-team-agent/custom-agents/` của project.
+- **[`automations/daily-web-digest.md`](automations/daily-web-digest.md)** — mẫu lướt web định kỳ: lấy thông tin, lưu kết quả, dựng trang nháp trên ui-builder.
 
 ## Vận hành & triển khai
 
