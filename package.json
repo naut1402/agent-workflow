@@ -1,7 +1,7 @@
 {
   "name": "dev-team-dashboard",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.2.2",
   "type": "module",
   "description": "Agent flow — AI harness system: thiết kế pipeline agent, chạy task qua runner, theo dõi HITL gate và artifact trên dashboard local-first",
   "keywords": [
@@ -40,11 +40,6 @@
     "test": "bun .github/scripts/run-bun-tests.ts",
     "test:fe": "vitest run --coverage",
     "test:scope": "bun .github/scripts/test-scope.ts",
-    "test:overlay": "bash .github/scripts/overlay-tests.sh",
-    "test:push": "bash .github/scripts/push-tests.sh",
-    "test:status": "bun .github/scripts/test-coverage-status.ts",
-    "test:anchor": "bun .github/scripts/test-anchor.ts",
-    "coverage:gate": "bun .github/scripts/coverage-gate.ts",
     "e2e:sysdeps": "bash .github/scripts/setup-e2e-sysdeps.sh",
     "test:e2e": "playwright test --pass-with-no-tests",
     "test:all": "bun run typecheck && bun run lint && bun run test && bun run test:fe && bun run test:e2e"

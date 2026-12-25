@@ -1,17 +1,5 @@
-# Profile "viết test sau review" — test code đi vào dòng branch riêng
-# (`test/x.y.z/{taskID}_{slug}`), viết **sau** khi review đã chốt source.
-#
-# Vì sao đây là mặc định của mô hình tách test:
-#   - Test viết trên source đã chốt ⇒ mỗi vòng review sửa source KHÔNG kéo theo
-#     sửa test. Đó chính là chi phí mà việc tách đang muốn bỏ.
-#   - Diff PR code không còn 35–51% số file là test ⇒ review rẻ hơn.
-#
-# "Song song" thì KHÔNG cấu hình được ở đây: orchestrator chạy các step của một
-# task nghiêm ngặt tuần tự (`jobQueue` serial theo task), và `steps[]` là danh
-# sách phẳng, không có khái niệm nhánh. Muốn song song thật thì tách thành **hai
-# task riêng** (task code + task test), mỗi task một worktree — xem
-# docs/agent-rules/git-pr.md §6. Chọn cách nào: xem điều kiện ở
-# docs/agent-rules/testing.md §3.1.
+# Profile "viết test sau review" — test commit lên chính branch task, viết **sau**
+# khi review đã chốt source, nên vòng review sửa source không kéo theo sửa test.
 #
 # Cài đặt: copy file này vào `.dev-team-agent/pipeline-profiles/` của project.
 
@@ -73,7 +61,7 @@ steps:
       optional_doc_review: false
       blocking: false
 
-  # Implement KHÔNG commit test — test đi vào dòng test ở step test-implementer.
+  # Implement KHÔNG viết test — test viết ở step test-implementer.
   - export_key: implementer
     id: implementer
     name: Implement
