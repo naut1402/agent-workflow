@@ -150,7 +150,7 @@ form:
 pending:
   webhook: 'Trigger từ integration (comment PR/issue, mention, CI/CD fail, Slack DM) và chữ ký webhook kiểu GitHub sẽ có ở giai đoạn sau — issue #233.'
 webhook:
-  title: 'Webhook — {name}'
+  title: Webhook — {name}
   url: URL (POST)
   usage: 'Gửi secret trong header "Authorization: Bearer …" hoặc "X-Webhook-Token"; body là JSON, tối đa 256 KiB.'
   secret: Secret
