@@ -1,5 +1,5 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
-import type { AutomationRun, CreateAutomationRequest, UpdateAutomationRequest } from '../schemas/automation'
+import type { AutomationRuleRecord, AutomationRun, CreateAutomationRequest, UpdateAutomationRequest } from '../schemas/automation'
 import {
   fetchAllAutomationRuns,
   fetchAutomationEventTypes,
@@ -7,6 +7,7 @@ import {
   fetchAutomations,
   deleteAutomation,
   createAutomation,
+  rotateAutomationWebhookSecret,
   runAutomationNow,
   toggleAutomation,
   updateAutomation,
@@ -39,6 +40,8 @@ export function useAutomations(getProjectId: () => string | undefined) {
   const loading = ref(false)
   const error = ref('')
   const actionError = ref('')
+  /** Rule vừa tạo / sửa thành công, theo bản server trả về. */
+  const savedRule = ref<AutomationRuleRecord | null>(null)
 
   /** Lịch sử thực thi toàn project (mọi rule) — tab "Lịch sử thực thi". */
   const runs = ref<AutomationRun[]>([])
@@ -100,7 +103,8 @@ export function useAutomations(getProjectId: () => string | undefined) {
   async function create(payload: CreateAutomationRequest): Promise<boolean> {
     actionError.value = ''
     try {
-      await createAutomation(payload, getProjectId())
+      const data = await createAutomation(payload, getProjectId())
+      savedRule.value = data.automation ?? null
       await load()
       return true
     } catch (e: any) {
@@ -112,7 +116,8 @@ export function useAutomations(getProjectId: () => string | undefined) {
   async function update(id: string, payload: UpdateAutomationRequest): Promise<boolean> {
     actionError.value = ''
     try {
-      await updateAutomation(id, payload, getProjectId())
+      const data = await updateAutomation(id, payload, getProjectId())
+      savedRule.value = data.automation ?? null
       await load()
       return true
     } catch (e: any) {
@@ -138,6 +143,19 @@ export function useAutomations(getProjectId: () => string | undefined) {
       await load()
     } catch (e: any) {
       actionError.value = String(e?.message || e)
+    }
+  }
+
+  /** Trả secret gốc, hoặc '' khi lỗi (xem `actionError`). */
+  async function rotateWebhookSecret(id: string): Promise<string> {
+    actionError.value = ''
+    try {
+      const data = await rotateAutomationWebhookSecret(id, getProjectId())
+      await load()
+      return data.secret
+    } catch (e: any) {
+      actionError.value = String(e?.message || e)
+      return ''
     }
   }
 
@@ -234,6 +252,7 @@ export function useAutomations(getProjectId: () => string | undefined) {
     loading,
     error,
     actionError,
+    savedRule,
     runs,
     runsLoading,
     runningIds,
@@ -245,6 +264,7 @@ export function useAutomations(getProjectId: () => string | undefined) {
     update,
     toggle,
     remove,
+    rotateWebhookSecret,
     runNow,
     loadRuns,
     startPolling,

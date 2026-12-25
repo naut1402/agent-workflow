@@ -1,8 +1,8 @@
 title: Automations
-subtitle: Trigger (schedule / cron / event) → sequential run-task steps
+subtitle: Trigger (schedule / cron / event / webhook) → sequential run-task steps
 create: New automation
 empty: No automations yet
-emptyHint: Create a rule to run tasks at a set time, on an interval, by cron, or when a project event fires — multi-step chains where later steps can use earlier outputs.
+emptyHint: Create a rule to run tasks at a set time, on an interval, by cron, when a project event fires, or when an external system calls a webhook — multi-step chains where later steps can use earlier outputs.
 refresh: Refresh
 loadError: Failed to load automations
 rule:
@@ -15,6 +15,7 @@ rule:
   deleteConfirm: Delete automation "{name}"? Its run history is deleted too.
   runNow: Run now
   history: Run history
+  webhook: Webhook URL and secret
   nextRun: 'Next run: {time}'
   noNextRun: No upcoming run
   lastRun: 'Last run: {time}'
@@ -26,6 +27,8 @@ trigger:
   anyMatchHint: The rule fires when ANY trigger matches — add more sources with the "+" button below.
   timer: Time
   event: Event
+  webhook: Webhook
+  webhookHint: An external system calls this rule's own URL. The URL and the secret button appear after saving. Steps can read the JSON request body through the trigger.body variable.
   once: Once
   interval: Interval
   cron: Cron
@@ -112,6 +115,7 @@ runSource:
   manual: manual
   schedule: schedule
   event: event
+  webhook: webhook
 history:
   empty: No runs yet
   time: When
@@ -144,7 +148,22 @@ form:
   cronRequired: Cron expression is required
   eventTypeRequired: Pick an event type
 pending:
-  webhook: 'Webhooks (Slack/GitHub calling in) and integration triggers (PR/issue comments, mentions, CI/CD failures, Slack DMs) arrive in a later phase — issue #233.'
+  webhook: 'Integration triggers (PR/issue comments, mentions, CI/CD failures, Slack DMs) and GitHub-style webhook signatures arrive in a later phase — issue #233.'
+webhook:
+  title: 'Webhook — {name}'
+  url: URL (POST)
+  usage: 'Send the secret in the "Authorization: Bearer …" or "X-Webhook-Token" header; the body is JSON, 256 KiB at most.'
+  secret: Secret
+  secretOnce: The secret is shown only once — copy it now. If you lose it, create a new one.
+  configured: A secret exists. It cannot be shown again; creating a new one invalidates it.
+  notConfigured: No secret yet — the webhook rejects every request until you create one.
+  notRegistered: This project is not in the registry, so it has no webhook URL.
+  generate: Create secret
+  rotate: Create new secret
+  rotateConfirm: Create a new secret? The old one stops working immediately.
+  copyUrl: Copy URL
+  copySecret: Copy secret
+  close: Close
 eventNames:
   job:
     queued: Job queued

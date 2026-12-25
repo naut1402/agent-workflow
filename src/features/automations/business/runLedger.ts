@@ -37,16 +37,16 @@ function projectKey(projectId: string | null | undefined): string {
   return key || 'default'
 }
 
-function projectDir(projectId: string | null | undefined): string {
+export function automationRuntimeDir(projectId: string | null | undefined): string {
   return joinPath(registryHome(), 'automations', projectKey(projectId))
 }
 
 function stateFile(projectId: string | null | undefined): string {
-  return joinPath(projectDir(projectId), 'state.json')
+  return joinPath(automationRuntimeDir(projectId), 'state.json')
 }
 
 function runsDir(projectId: string | null | undefined): string {
-  return joinPath(projectDir(projectId), 'runs')
+  return joinPath(automationRuntimeDir(projectId), 'runs')
 }
 
 function writeJsonAtomic(file: string, data: unknown): void {
@@ -69,7 +69,7 @@ function loadStateFile(projectId: string | null | undefined): StateFile {
 }
 
 function saveStateFile(projectId: string | null | undefined, state: StateFile): void {
-  mkdirSync(projectDir(projectId), { recursive: true })
+  mkdirSync(automationRuntimeDir(projectId), { recursive: true })
   writeJsonAtomic(stateFile(projectId), state)
 }
 

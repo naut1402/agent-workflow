@@ -15,6 +15,8 @@ export * from './AutomationRunner.js'
 export * from './runAction.js'
 export * from './scheduler.js'
 export * from './eventTrigger.js'
+export * from './webhookSecret.js'
+export * from './webhookTrigger.js'
 export type { AutomationActionKind } from '../schemas/automation.js'
 
 /** Peer mà controller cần — lấy qua cổng `peers.ts`. */

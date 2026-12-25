@@ -91,6 +91,9 @@ function triggerContextOf(input: AutomationRunnerInput): TriggerContext {
   if (input.source === 'event' && input.event) {
     return { kind: 'event', type: input.event.type, payload: input.event.payload }
   }
+  if (input.source === 'webhook') {
+    return { kind: 'webhook', payload: {}, body: input.webhook?.body ?? null }
+  }
   const timer = input.rule.triggers.find((t) => t.kind === 'timer')
   if (timer && timer.kind === 'timer') {
     return {

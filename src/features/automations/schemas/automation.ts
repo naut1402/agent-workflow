@@ -26,7 +26,7 @@ export const AutomationIdSchema = z.string().regex(AUTOMATION_ID_PATTERN, 'inval
  */
 const PROJECT_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/
 
-export const AUTOMATION_TRIGGER_KINDS = ['timer', 'event'] as const
+export const AUTOMATION_TRIGGER_KINDS = ['timer', 'event', 'webhook'] as const
 export type AutomationTriggerKind = (typeof AUTOMATION_TRIGGER_KINDS)[number]
 
 /** Cron 5 field (minute hour dom month dow) — ngữ nghĩa kiểm tra ở matcher. */
@@ -73,7 +73,13 @@ const EventTrigger = z.object({
   eventType: z.string().min(1).max(100),
 })
 
-export const AutomationTrigger = z.discriminatedUnion('kind', [TimerTrigger, EventTrigger])
+/** Hệ thống ngoài gọi `POST /api/hooks/:projectId/:automationId` — secret không nằm trong rule. */
+const WebhookTrigger = z.object({
+  id: TriggerId.optional(),
+  kind: z.literal('webhook'),
+})
+
+export const AutomationTrigger = z.discriminatedUnion('kind', [TimerTrigger, EventTrigger, WebhookTrigger])
 export type AutomationTrigger = z.infer<typeof AutomationTrigger>
 
 export const MAX_TRIGGERS = 5
@@ -277,8 +283,8 @@ export interface AutomationRun {
   runId: string
   automationId: string
   projectId: string
-  /** Cách rule được kích hoạt: manual (Run now) / schedule / event. */
-  source: 'manual' | 'schedule' | 'event'
+  /** Cách rule được kích hoạt: manual (Run now) / schedule / event / webhook. */
+  source: 'manual' | 'schedule' | 'event' | 'webhook'
   /** Trigger khớp (id của trigger trong rule, hoặc 'manual'). */
   triggerId: string
   triggerKind: string
