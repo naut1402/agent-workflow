@@ -14,12 +14,24 @@ const resolveMode = (opts?: ModeSource) => DashboardMcpServer.resolveMode(opts)
 const MODE_ENV_VAR = DashboardMcpServer.MODE_ENV_VAR
 
 const READ_TOOLS = [
+  'get_job',
+  'get_job_log',
+  'get_job_proposal',
   'get_knowledge_bundle',
   'get_project',
   'get_task_context',
   'get_task_state',
+  'get_usage_stats',
+  'list_agents',
   'list_artifacts',
+  'list_automation_event_types',
+  'list_automation_runs',
+  'list_automations',
+  'list_jobs',
+  'list_knowledge',
+  'list_pipeline_profiles',
   'list_projects',
+  'list_runners',
   'list_tasks',
   'read_artifact',
 ]
@@ -223,8 +235,8 @@ describe('quyền theo mode', () => {
     expect(toolNames('full')).not.toContain('decide_hitl')
   })
 
-  test('TC-47: MCP_MODES chỉ có hai giá trị (guard chống land nửa vời P3)', () => {
-    expect([...MCP_MODES]).toEqual(['readonly', 'full'])
+  test('TC-47: MCP_MODES chỉ có ba giá trị', () => {
+    expect([...MCP_MODES]).toEqual(['readonly', 'full', 'operator'])
     expect(MCP_MODES).not.toContain('project-scoped' as never)
     expect(DEFAULT_MODE).toBe('readonly')
     expect(MODE_ENV_VAR).toBe('DEVTEAM_MCP_MODE')

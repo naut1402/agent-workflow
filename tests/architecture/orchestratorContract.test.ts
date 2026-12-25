@@ -24,7 +24,7 @@ function read(rel: string): string {
 const TEMPLATE = 'docs/template/agents/orchestrator.md'
 
 /** Tên tool đang ĐƯỢC ĐĂNG KÝ thật ở một mode — nguồn sự thật của mọi bảng. */
-function toolNames(mode: 'readonly' | 'full'): string[] {
+function toolNames(mode: 'readonly' | 'full' | 'operator'): string[] {
   return new DashboardMcpServer(mode).tools().map((t) => t.name).sort()
 }
 
@@ -89,18 +89,21 @@ describe('TC-E03: tài liệu MCP khớp `tools/list` thật ở từng mode', (
     return [...section.matchAll(/^\|\s*`([a-z_]+)`\s*\|/gm)].map((m) => m[1]).sort()
   }
 
-  test('bảng tool ở docs/mcp/server.md §1 liệt kê đúng 12 tool của mode full', () => {
-    expect(toolTableNames(read('docs/mcp/server.md'))).toEqual(toolNames('full'))
+  test('bảng tool ở docs/mcp/server.md §1 liệt kê đúng mọi tool của mode operator', () => {
+    expect(toolTableNames(read('docs/mcp/server.md'))).toEqual(toolNames('operator'))
   })
 
   test('bảng §1 gắn đúng cột Mode cho từng tool', () => {
     const doc = read('docs/mcp/server.md')
     const section = doc.slice(doc.indexOf('## 1. Bảng tool'), doc.indexOf('## 2. Chạy và khai báo'))
     const readOnly = new Set(toolNames('readonly'))
+    const full = new Set(toolNames('full'))
     for (const [, name, mode] of section.matchAll(/^\|\s*`([a-z_]+)`\s*\|\s*([^|]+?)\s*\|/gm)) {
       // Tool đọc có ở mọi mode; tool ghi chỉ ở `full`. Lệch ở đây là tài liệu
       // dạy agent gọi một tool mà mode của nó không đăng ký.
-      expect(mode, name).toBe(readOnly.has(name) ? 'mọi mode' : 'chỉ `full`')
+      expect(mode, name).toBe(
+        readOnly.has(name) ? 'mọi mode' : full.has(name) ? '`full` · `operator`' : 'chỉ `operator`',
+      )
     }
   })
 
@@ -120,17 +123,23 @@ describe('TC-E03: tài liệu MCP khớp `tools/list` thật ở từng mode', (
       for (const name of writeOnly) expect(fullRow, `${rel} · ${name}`).toContain(`\`${name}\``)
       // Số tool ghi phải khớp con số viết trong câu, không chỉ khớp danh sách.
       expect(fullRow, rel).toContain(`${writeOnly.length} tool ghi`)
+
+      const operatorRow = rowOf('operator')
+      const operateOnly = toolNames('operator').filter((n) => !toolNames('full').includes(n))
+      for (const name of operateOnly) expect(operatorRow, `${rel} · ${name}`).toContain(`\`${name}\``)
+      expect(operatorRow, rel).toContain(`${operateOnly.length} tool thao tác`)
     }
   })
 
   test('README.md nêu đúng tổng số tool của bảng §1', () => {
-    expect(read('docs/mcp/README.md')).toContain(`bảng ${toolNames('full').length} tool`)
+    expect(read('docs/mcp/README.md')).toContain(`bảng ${toolNames('operator').length} tool`)
   })
 
   test('mỗi tool trong bảng §1 có mục tham chiếu §4.x tương ứng', () => {
     const doc = read('docs/mcp/server.md')
-    for (const name of toolNames('full')) {
-      expect(doc, name).toMatch(new RegExp(`^### 4\\.\\d+ \`${name}\``, 'm'))
+    const reference = doc.slice(doc.indexOf('## 4. Tham chiếu'), doc.indexOf('## 5. Hợp đồng'))
+    for (const name of toolNames('operator')) {
+      expect(reference, name).toMatch(new RegExp(`^(### 4\\.\\d+ )?(\`[a-z_]+\` · )*\`${name}\``, 'm'))
     }
   })
 
