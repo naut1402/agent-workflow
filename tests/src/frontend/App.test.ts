@@ -12,6 +12,7 @@ import RunnerConfigPanel from '@/features/runner/components/RunnerConfigPanel.vu
 import AutomationsPanel from '@/features/automations/components/AutomationsPanel.vue'
 import LogsPanel from '@/features/logs/components/LogsPanel.vue'
 import StatisticsPanel from '@/features/statistics/components/StatisticsPanel.vue'
+import PluginsPanel from '@/features/plugins/components/PluginsPanel.vue'
 import { createContainer } from '@/frontend/container/index'
 import { containerKey } from '@/frontend/shell/containerKey'
 import { createStaticModeAccess, modeAccessToken } from '@/frontend/shell/modeAccess'
@@ -67,6 +68,7 @@ const MODE_DEFS = [
   { key: 'automations', labelKey: 'common.modes.automations', component: AutomationsPanel },
   { key: 'logs', labelKey: 'common.modes.logs', component: LogsPanel },
   { key: 'statistics', labelKey: 'common.modes.statistics', component: StatisticsPanel },
+  { key: 'plugins', labelKey: 'common.modes.plugins', component: PluginsPanel },
 ]
 
 const i18n = createTestI18n('vi')

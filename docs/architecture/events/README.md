@@ -21,6 +21,7 @@ Mỗi file có bảng event + state chart (vòng đời) + flow chart (trigger �
 | Runner | [`runner.md`](runner.md) | Job lifecycle, CRUD runner/connection/provider/command/credential |
 | Automations | [`automations.md`](automations.md) | Rule trigger, chuỗi action, run history |
 | Orchestrator | [`orchestrator.md`](orchestrator.md) | Vòng lặp quyết định điều phối (opt-in) |
+| Plugins | [`plugins.md`](plugins.md) | Marketplace và plugin Claude Code |
 
 ---
 

@@ -18,6 +18,8 @@ export interface RunCliProcessOptions {
   timeoutMs: number
   /** `'ignore'` ⇒ không mở stdin (console command); `'pipe'` ⇒ ghi `stdinInput` (nếu có) rồi đóng. */
   stdin: 'pipe' | 'ignore'
+  /** Mặc định `true` trên win32 để chạy được shim `.cmd`. */
+  shell?: boolean
   onLog?: (chunk: string) => void
   onStart?: (info: { pid: number | null }) => void
   /** When set, written to the child's stdin (then stdin is closed) instead of
@@ -38,7 +40,7 @@ export function runCliProcess(cliPath: string, args: string[], options: RunCliPr
       env: options.env,
       // win32: shell:true runs the .cmd shim; child.pid is cmd.exe — cancel must
       // use taskkill /T to kill the whole tree (see jobQueue cancelJob).
-      shell: process.platform === 'win32',
+      shell: options.shell ?? process.platform === 'win32',
       stdio: [options.stdin, 'pipe', 'pipe'],
     })
 
@@ -55,6 +57,9 @@ export function runCliProcess(cliPath: string, args: string[], options: RunCliPr
     } else {
       child.stdin?.end()
     }
+
+    child.stdout?.setEncoding('utf8')
+    child.stderr?.setEncoding('utf8')
 
     let stdout = ''
     let stderr = ''

@@ -31,6 +31,7 @@ type IconName =
   | 'spinner'
   | 'send'
   | 'swap'
+  | 'refresh'
 
 const props = withDefaults(defineProps<{ name: IconName; size?: number }>(), { size: 16 })
 
@@ -63,6 +64,7 @@ const VIEW_BOX: Record<IconName, string> = {
   spinner: '0 0 24 24',
   send: '0 0 16 16',
   swap: '0 0 16 16',
+  refresh: '0 0 16 16',
 }
 
 const viewBox = VIEW_BOX[props.name]
@@ -216,6 +218,9 @@ const viewBox = VIEW_BOX[props.name]
     <template v-else-if="name === 'swap'">
       <path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M3 5.5h8M8.5 3L11 5.5L8.5 8" />
       <path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M13 10.5H5M7.5 8L5 10.5L7.5 13" />
+    </template>
+    <template v-else-if="name === 'refresh'">
+      <path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3" />
     </template>
   </svg>
 </template>
