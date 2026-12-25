@@ -5,9 +5,7 @@
 //
 //  1. Nạp module bằng glob lúc chạy — Fallow đọc tĩnh nên không thấy đường nào
 //     dẫn vào `src/features/**` và báo nguyên cây là dead code.
-//  2. Dòng source gitignore `/tests/` (`docs/agent-rules/git-pr.md` §4.3) nên
-//     không có consumer nào là test, và cũng không có alias/shim nào của dòng
-//     test để resolve import.
+//  2. Export và gói chỉ test dùng.
 {
   // ── 1. Điểm nạp động ────────────────────────────────────────────────────
   // Không có static import nào trỏ tới các file dưới đây; chúng được gom bằng
@@ -27,7 +25,7 @@
     "src/features/*/styles/index.scss"
   ],
 
-  // ── 2. Gói chỉ dòng test dùng / chỉ dòng test resolve được ───────────────
+  // ── 2. Gói chỉ test dùng ───────────────
   // "Luôn coi là đã dùng và luôn coi là có mặt."
   "ignoreDependencies": [
     // Gói chỉ test dùng — gỡ khỏi `package.json` sẽ làm suite chết.
@@ -36,7 +34,7 @@
 
   // `zod` CÓ trong `package.json`, nhưng alias của nó trỏ vào `tests/shims/zod.ts`
   // (`vitest.config.ts`: zod 3.25 dual-package làm Vite để named `{ z }` undefined).
-  // Shim sống ở dòng test nên bước Fallow không resolve được, và MỌI
+  // Fallow không theo alias này, và MỌI
   // `src/features/*/schemas/*.ts` báo `unresolved-import`.
   // ⚠️ Phải là `ignoreUnresolvedImports`, không phải `ignoreDependencies`: đã thử
   // `ignoreDependencies` trước và 7 finding `unresolved-import` vẫn còn nguyên —
@@ -74,15 +72,15 @@
     }
   ],
 
-  // ── 3. Export có consumer, nhưng consumer nằm ở dòng test ───────────────
+  // ── 3. Export có consumer, nhưng consumer là test ───────────────
   // Hàm được tách ra và export *để test gọi thẳng không cần LLM / không cần
-  // dựng cả vòng lặp*. Trên dòng source chúng trông như không ai dùng.
+  // dựng cả vòng lặp*. Nhìn từ code sản phẩm chúng trông như không ai dùng.
   // Bật cờ này trước: phần lớn nhóm đó vẫn được gọi ngay trong file khai nó,
   // nên không cần liệt kê tay.
   "ignoreExportsUsedInFile": true,
 
   // Phần còn lại — export KHÔNG được dùng trong chính file khai, consumer duy
-  // nhất là test ở `test/x.y.z/…`. Khai theo từng file, không dùng `"*"` ở mức
+  // nhất là test. Khai theo từng file, không dùng `"*"` ở mức
   // thư mục, để export chết thật vẫn bị bắt.
   "ignoreExports": [
     {
