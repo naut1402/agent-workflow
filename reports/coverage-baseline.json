@@ -1,16 +1,16 @@
 {
-  "updated_at": "2026-10-11T16:59:02.526Z",
+  "updated_at": "2026-12-25T03:21:39.705Z",
   "frontend": {
     "lines": 67.94,
-    "statements": 66.18,
-    "functions": 66.79,
+    "statements": 66.19,
+    "functions": 66.81,
     "branches": 61.92
   },
   "backend": {
-    "lines": 89.56
+    "lines": 88.2
   },
-  "source_ref": "main",
-  "test_ref": "test/main",
-  "source_sha": "ea1494faf437a605f30dae4a9179bc1037447ecd",
-  "test_sha": "2fbd7d7d79a0e58b42175b4f505ca09689fa5c71"
+  "source_ref": "dev/1.2.2/main",
+  "test_ref": "test/1.2.2/main",
+  "source_sha": "91dc5ad163ea449ccb59b91accdd0c04f81c1c1b",
+  "test_sha": "9ccaa81c27ec789bcc1bf577f3b6054871edb504"
 }
