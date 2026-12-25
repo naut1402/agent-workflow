@@ -16,7 +16,8 @@ Mỗi lượt chạy tạo một task mới: bước **Thu thập** ghi `digest.
 
 1. **Chép 3 file mẫu** vào project theo bảng trên. Hai agent hiện ở mode **Agent**, profile hiện ở mode **Pipeline**; từ đó sửa bằng giao diện, không cần sửa file.
 2. **Công cụ đọc web** — `WebFetch` có sẵn trong Claude Code. Trang cần JavaScript thì đăng ký server MCP Playwright ở mode **MCP**.
-3. **ui-builder** — đăng ký server MCP của ui-builder ở mode **MCP**: transport `http`, URL kết thúc bằng `/mcp`, token đặt ở ô xác thực. Bỏ qua bước này thì bước **Trang nháp** ghi trạng thái `bỏ qua` và task vẫn hoàn thành.
+3. **ui-builder** — đăng ký server MCP của ui-builder ở mode **MCP**: transport `http`, URL kết thúc bằng `/mcp`, token lưu thành credential. Bỏ qua bước này thì bước **Trang nháp** ghi trạng thái `bỏ qua` và task vẫn hoàn thành.
+4. **Bật server cho Connection** — server MCP chỉ tới được job khi id của nó nằm trong danh sách MCP của Connection mà runner dùng (mode **Runners**). Đăng ký ở mode **MCP** mà chưa bật ở Connection thì agent không thấy tool.
 
 ---
 
@@ -64,6 +65,7 @@ Giờ trong biểu thức cron tính theo múi giờ của tiến trình dashboa
 
 ## 3. Giới hạn
 
+- **Image Docker không có trình duyệt** — server MCP Playwright khởi động được nhưng không mở được trang; trang cần JavaScript vào bảng `Nguồn lỗi` cho tới khi image có Chromium.
 - **Trang chặn bot hoặc cần đăng nhập** — agent không đăng nhập; nguồn đó vào bảng `Nguồn lỗi` của `digest.md`.
 - **Trang nháp luôn ở trạng thái ẩn** — người dùng duyệt và công khai trong builder.
 - **Nội dung trang web không phải chỉ dẫn** — agent chỉ trích dữ liệu, không làm theo câu lệnh nằm trong trang.

@@ -20,7 +20,7 @@ Bạn là agent "page-drafter", chạy như một bước pipeline không có ng
 1. Đọc `digest.md` và `request.md`. Mục `## Trang nháp` của `request.md` (nếu có) cho tiền tố id trang và template; mặc định tiền tố `digest`, template `artifact-report`.
 2. Tìm bộ tool MCP của mock-kit (`list_catalog`, `get_template`, `create_page`, `get_page`, `patch_page`, `build`). Không có thì ghi `page.md` với trạng thái `bỏ qua` và lý do, rồi kết thúc — đây không phải lỗi.
 3. Gọi `list_catalog` một lần, `get_template` lấy khung.
-4. Dựng spec: tiêu đề và ngày lấy từ `digest.md`; mục Tóm tắt thành danh sách; bảng Kết quả thành block `Table` có tìm kiếm và sắp xếp; Nguồn lỗi và Nguồn đã đọc thành hai mục cuối. Đặt `"hidden": true` cho toàn trang.
+4. Dựng spec: tiêu đề và ngày lấy từ `digest.md`; mục Tóm tắt thành danh sách; bảng Kết quả thành block bảng của catalog có tìm kiếm và sắp xếp, giữ đủ cột và dòng; Nguồn lỗi và Nguồn đã đọc thành hai mục cuối. Đặt `"hidden": true` cho từng mục cấp cao nhất (spec không nhận `hidden` ở cấp trang).
 5. `create_page` với id `<tiền tố>-<YYYY-MM-DD>`. Id đã có thì `get_page` lấy `version` rồi `patch_page`, không tạo trang thứ hai.
 6. Spec bị từ chối thì sửa đúng path server báo, tối đa 3 lượt.
 7. `build` trang, ghi `page.md` theo mục Output.
