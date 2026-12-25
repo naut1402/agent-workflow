@@ -39,7 +39,14 @@
   // ⚠️ Phải là `ignoreUnresolvedImports`, không phải `ignoreDependencies`: đã thử
   // `ignoreDependencies` trước và 7 finding `unresolved-import` vẫn còn nguyên —
   // key đó chỉ nói về *dependency chết*, không nói về *specifier không resolve được*.
-  "ignoreUnresolvedImports": ["zod"],
+  "ignoreUnresolvedImports": [
+    "zod",
+    // `tests/shims/zod.ts` import thẳng file trong node_modules; bước Fallow không cài gói.
+    "../../node_modules/zod/**"
+  ],
+
+  // Server / CLI giả mà test spawn bằng đường dẫn, không import.
+  "entry": ["tests/**/fake*.mjs"],
 
   // Method của controller được gắn route bằng CHUỖI — `bind(MonitorController,
   // 'putTaskOrchestrator')` ở `features/<name>/api.ts` — nên không có tham chiếu
@@ -174,8 +181,7 @@
   ],
 
   // ── 4. CRAP: không đo được coverage ở bước này ──────────────────────────
-  // Cùng gốc với nguồn false positive #2 (dòng source gitignore `/tests/`),
-  // nhưng ở chiều khác: `high-crap-score` cần coverage, mà bước Fallow không
+  // `high-crap-score` cần coverage, mà bước Fallow không
   // chạy test và không được truyền `--coverage`, nên fallow *ước lượng* —
   // `coverage_source: "estimated"`, `coverage_tier: "none"` cho MỌI hàm
   // (`coverage_source_consistency: "uniform"` trong output JSON).
@@ -194,5 +200,9 @@
   // `coverage-final.json`) — lúc đó CRAP mới đo đúng thứ nó định đo. Còn
   // `maxCyclomatic` / `maxCognitive` giữ nguyên mặc định: hai dimension đó
   // không phụ thuộc coverage nên vẫn bắt được phức tạp thật.
-  "health": { "maxCrap": 420 }
+  "health": {
+    "maxCrap": 420,
+    // Mock nhiều nhánh trong test không phải code cần giảm độ phức tạp.
+    "ignore": ["tests/**", "test-e2e/**"]
+  }
 }

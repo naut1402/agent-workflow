@@ -1,0 +1,107 @@
+# Phân tích tĩnh: mọi thứ chấm code mà không chạy code.
+#
+#   lint    — typecheck (vue-tsc) · ESLint · tỉ lệ comment
+#   fallow  — dead code · trùng lặp · độ phức tạp, chỉ soi phần PR đổi (`new-only`)
+#             Tài liệu: https://fallow.mintlify.app/integrations/ci
+
+name: Static Analysis
+
+on:
+  push:
+    branches: [main, 'dev/**/main', 'refactor/**']
+  pull_request:
+
+concurrency:
+  group: static-analysis-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Typecheck · Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Báo cáo, không gate: ngưỡng cứng báo oan với file nhỏ và file mở đầu bằng
+      # docblock dài. Người duyệt tự đọc số. Rule: docs/agent-rules/coding-guideline.md §7.
+      - name: Comment ratio of changed files
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Comment ratio — file đổi trong PR"
+            echo ""
+            echo "| File | Comment | Dòng code | Tỉ lệ |"
+            echo "|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # `|| true`: PR không có file `.ts/.vue/.sh/.yml` nào (vd PR chỉ đụng
+          # `reports/` do job `report` sinh ra) làm `grep` exit 1, mà `pipefail`
+          # + `set -e` giết cả bước TRƯỚC khi kịp typecheck. Nó nuốt luôn exit 2
+          # (lỗi thật của `grep`) — giá chấp nhận được vì bước này chỉ báo cáo,
+          # không gate; đừng copy mẫu này sang bước có gate.
+          git diff --name-only --diff-filter=d "$BASE_SHA" "$HEAD_SHA" \
+            | { grep -E '\.(ts|vue|sh|yml)$' || true; } \
+            | while read -r f; do
+                [[ -f "$f" ]] || continue
+                tot="$(grep -cve '^[[:space:]]*$' "$f" || true)"
+                [[ "${tot:-0}" -lt 20 ]] && continue
+                cm="$(grep -cE '^[[:space:]]*(#|//|\*|/\*)' "$f" || true)"
+                echo "| \`$f\` | $cm | $tot | $((cm * 100 / tot))% |" >> "$GITHUB_STEP_SUMMARY"
+              done
+
+          { echo ""; echo "Nền repo ~10–20%. Cao hơn nhiều thì soát lại theo \`docs/agent-rules/coding-guideline.md\` §7."; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck (vue-tsc)
+        run: bun run typecheck
+
+      - name: Lint (ESLint)
+        run: bun run lint
+
+  fallow:
+    name: Fallow
+    # Chỉ PR vào `main` / `dev/x.y.z/main`. Bỏ qua PR release: merge-base của nó là điểm
+    # rẽ nhánh của cả dòng version nên "new" = toàn bộ diff đã soi ở từng PR.
+    if: >-
+      github.event_name == 'pull_request' &&
+      (github.base_ref == 'main' ||
+      (startsWith(github.base_ref, 'dev/') && endsWith(github.base_ref, '/main'))) &&
+      !(github.base_ref == 'main' &&
+      startsWith(github.head_ref, 'dev/') &&
+      endsWith(github.head_ref, '/main'))
+    permissions:
+      contents: read
+      pull-requests: write # sticky comment
+      checks: write # Check Run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # bắt buộc: auto-changed-since cần base SHA của PR có trong lịch sử local
+          persist-credentials: false # sau checkout không có thao tác git nào cần remote
+
+      - name: Fallow audit
+        uses: fallow-rs/fallow@79a0e8d8dbcaa408dce348b3df14fc1e824f988b # v3.22.0
+        with:
+          version: '3.22.0' # repo không khai `fallow` trong package.json → không pin sẽ cài `latest`
+          command: audit
+          gate: new-only
+          fail-on-issues: false # job luôn xanh; kết quả gate nằm ở Check Run `Fallow`
+          comment: true
+          branded-token: false # không gửi OIDC token cho broker bên thứ ba (api.fallow.cloud)

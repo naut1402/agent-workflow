@@ -89,14 +89,16 @@ Repo **không** còn thư mục `plugins/` ở root — bản agent template ch�
 ### 3.1 Test đi cùng code, chạy ở PR
 
 - **Test nằm trong cùng branch và cùng PR với code nó phủ** — commit riêng loại `test:` ([`git-pr.md`](git-pr.md) §1). Pipeline có bước `test-implementer` thì bước đó commit test lên chính branch task.
-- **CI** — `.github/workflows/ci.yml`, các job chạy song song:
+- **CI** — `.github/workflows/ci.yml` (build + test) và `static-analysis.yml` (chấm code, không chạy code), các job chạy song song:
 
 | Job | Chạy khi | Nội dung |
 |---|---|---|
-| `Typecheck · Lint · Build` | mọi PR · push `main`, `dev/**/main`, `refactor/**` | `typecheck` · `lint` · `build` |
-| `Unit test · backend (bun)` | như trên | `bun run test` + coverage |
-| `Unit test · frontend (vitest)` | như trên | `bun run test:fe` + coverage |
-| `E2E (playwright)` | PR vào `main` · push `main` | `bun run test:e2e` |
+| Static Analysis › `Typecheck · Lint` | mọi PR · push `main`, `dev/**/main`, `refactor/**` | `typecheck` · `lint` |
+| Static Analysis › `Fallow` | PR vào `main`, `dev/**/main`; bỏ qua PR phát hành | dead code · trùng lặp · độ phức tạp |
+| CI › `Build` | như `Typecheck · Lint` | `build` |
+| CI › `Unit test · backend (bun)` | như `Typecheck · Lint` | `bun run test` + coverage |
+| CI › `Unit test · frontend (vitest)` | như `Typecheck · Lint` | `bun run test:fe` + coverage |
+| CI › `E2E (playwright)` | PR vào `main` · push `main` | `bun run test:e2e` |
 
 - **PR vào dòng version không chạy E2E** — sửa giao diện thì chạy `bun run test:e2e` ở local trước khi push, nếu không lỗi chỉ lộ ở PR phát hành.
 - **Đỏ là chặn merge** — 🚫 không merge PR khi còn job đỏ, kể cả khi repo chưa bật branch protection.

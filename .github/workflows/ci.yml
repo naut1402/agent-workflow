@@ -1,9 +1,11 @@
 # CI của mọi PR. Test nằm cùng cây với source (`tests/` · `test-e2e/`).
 #
-#   code            — typecheck · lint · build
+#   build           — vite build
 #   unit-backend    — bun test
 #   unit-frontend   — vitest
 #   e2e             — playwright, chỉ ở PR vào `main` và push lên `main`
+#
+# Typecheck, lint và Fallow: `static-analysis.yml`.
 
 name: CI
 
@@ -20,46 +22,11 @@ permissions:
   contents: read
 
 jobs:
-  code:
-    name: Typecheck · Lint · Build
+  build:
+    name: Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      # Báo cáo, không gate: ngưỡng cứng báo oan với file nhỏ và file mở đầu bằng
-      # docblock dài. Người duyệt tự đọc số. Rule: docs/agent-rules/coding-guideline.md §7.
-      - name: Comment ratio of changed files
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          {
-            echo "## Comment ratio — file đổi trong PR"
-            echo ""
-            echo "| File | Comment | Dòng code | Tỉ lệ |"
-            echo "|---|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          # `|| true`: PR không có file `.ts/.vue/.sh/.yml` nào (vd PR chỉ đụng
-          # `reports/` do job `report` sinh ra) làm `grep` exit 1, mà `pipefail`
-          # + `set -e` giết cả bước TRƯỚC khi kịp typecheck. Nó nuốt luôn exit 2
-          # (lỗi thật của `grep`) — giá chấp nhận được vì bước này chỉ báo cáo,
-          # không gate; đừng copy mẫu này sang bước có gate.
-          git diff --name-only --diff-filter=d "$BASE_SHA" "$HEAD_SHA" \
-            | { grep -E '\.(ts|vue|sh|yml)$' || true; } \
-            | while read -r f; do
-                [[ -f "$f" ]] || continue
-                tot="$(grep -cve '^[[:space:]]*$' "$f" || true)"
-                [[ "${tot:-0}" -lt 20 ]] && continue
-                cm="$(grep -cE '^[[:space:]]*(#|//|\*|/\*)' "$f" || true)"
-                echo "| \`$f\` | $cm | $tot | $((cm * 100 / tot))% |" >> "$GITHUB_STEP_SUMMARY"
-              done
-
-          { echo ""; echo "Nền repo ~10–20%. Cao hơn nhiều thì soát lại theo \`docs/agent-rules/coding-guideline.md\` §7."; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -68,12 +35,6 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
-
-      - name: Typecheck (vue-tsc)
-        run: bun run typecheck
-
-      - name: Lint (ESLint)
-        run: bun run lint
 
       - name: Build
         run: bun run build
