@@ -62,9 +62,21 @@ own() {
 mkdir -p /data/dashboard-home /home/dashboard/.claude /home/dashboard/.cursor
 resolve_run_user
 
-own /data/dashboard-home /home/dashboard
+own /data/dashboard-home
+
+# CLI bake sẵn (~700 MB) chỉ cần đọc + chạy: chown file là chép cả file sang layer ghi. Thư mục
+# vẫn đổi chủ để CLI tự cập nhật được.
+cli_share=/home/dashboard/.local/share
+find /home/dashboard \
+  \( -path "$cli_share/claude/*" -o -path "$cli_share/cursor-agent/*" \) ! -type d -prune \
+  -o \( ! -user "$RUN_UID" -o ! -group "$RUN_GID" \) \
+  -exec chown -h "$RUN_UID:$RUN_GID" {} + 2>/dev/null || true
 chown "$RUN_UID:$RUN_GID" /data/dashboard-home/credentials.json 2>/dev/null || true
-own /app
+# App chỉ đọc /app. Chown cả cây (~25k file trong node_modules) làm container mới mất vài phút
+# mới phục vụ, nên chỉ đổi chủ thư mục gốc và file mà user chạy không đọc được.
+chown "$RUN_UID:$RUN_GID" /app 2>/dev/null || true
+find /app ! -type l ! -perm -o=r ! -user "$RUN_UID" \
+  -exec chown -h "$RUN_UID:$RUN_GID" {} + 2>/dev/null || true
 
 fix_dev_team_root() {
   target="$1"

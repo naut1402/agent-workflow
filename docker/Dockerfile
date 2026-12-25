@@ -1,5 +1,15 @@
 # syntax=docker/dockerfile:1
 
+# Nền chứa gói hệ thống + CLI. Mặc định build tại chỗ (stage `runtime-base`); CI truyền
+# image đã đẩy lên GHCR để release không phải cài lại (`.github/workflows/docker.yml`).
+ARG RUNTIME_BASE=runtime-base
+
+# `version` đổi mỗi release; bỏ nó ra để layer `bun install` giữ được cache.
+FROM oven/bun:1 AS manifest
+WORKDIR /m
+COPY package.json bun.lock ./
+RUN bun -e 'const p = await Bun.file("package.json").json(); delete p.version; await Bun.write("package.json", JSON.stringify(p, null, 2))'
+
 FROM oven/bun:1 AS build
 WORKDIR /app
 
@@ -13,17 +23,17 @@ RUN chmod +x /tmp/install-corp-ca.sh \
   && /tmp/install-corp-ca.sh \
   && rm -f /tmp/install-corp-ca.sh
 
-COPY package.json bun.lock ./
+COPY --from=manifest /m/package.json /m/bun.lock ./
 RUN if [ -f /etc/ssl/corp-ca/env.sh ]; then . /etc/ssl/corp-ca/env.sh; fi \
   && bun install --frozen-lockfile
 
-COPY index.html vite.config.ts tsconfig.json ./
+COPY package.json index.html vite.config.ts tsconfig.json ./
 COPY src ./src
 
 RUN if [ -f /etc/ssl/corp-ca/env.sh ]; then . /etc/ssl/corp-ca/env.sh; fi \
   && bun run build
 
-FROM oven/bun:1 AS runtime
+FROM oven/bun:1 AS runtime-base
 WORKDIR /app
 
 ENV NODE_ENV=production \
@@ -98,7 +108,9 @@ RUN if [ -f /etc/ssl/corp-ca/env.sh ]; then . /etc/ssl/corp-ca/env.sh; fi \
        sh \
   && command -v rtk
 
-COPY --chown=dashboard:dashboard package.json bun.lock ./
+FROM ${RUNTIME_BASE} AS runtime
+
+COPY --from=manifest --chown=dashboard:dashboard /m/package.json /m/bun.lock ./
 RUN --mount=type=cache,id=bun-cache-runtime,target=/tmp/bun-cache,uid=1001,gid=1001 \
     if [ -f /etc/ssl/corp-ca/env.sh ]; then . /etc/ssl/corp-ca/env.sh; fi \
   && BUN_INSTALL_CACHE_DIR=/tmp/bun-cache bun install --frozen-lockfile --production
@@ -106,6 +118,7 @@ RUN --mount=type=cache,id=bun-cache-runtime,target=/tmp/bun-cache,uid=1001,gid=1
 # Phải là root: entrypoint cần uid 0 cho useradd/chown/runuser (PUID/PGID).
 USER root
 # Không thêm RUN nào sau các COPY dưới đây — mọi lần sửa source sẽ phải chạy lại layer đó.
+COPY --chown=dashboard:dashboard package.json ./package.json
 COPY --from=build --chown=dashboard:dashboard /app/dist ./dist
 COPY --from=build --chown=dashboard:dashboard /app/src ./src
 COPY --from=build --chown=dashboard:dashboard /app/tsconfig.json ./tsconfig.json

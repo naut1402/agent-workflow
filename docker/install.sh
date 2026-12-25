@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy helper.
-# Usage: ./docker/install.sh [--runners] [--build] [--port=N] [--down]
+# Usage: ./docker/install.sh [--runners] [--release=X.Y.Z | --build] [--port=N] [--down]
 # Reads docker/.env (--env-file). Creates from .env.example if missing.
 set -euo pipefail
 
@@ -12,11 +12,13 @@ cd "$ROOT"
 ENV_FILE="$ROOT/docker/.env"
 ENV_FILE_DOCKER="docker/.env"
 ENV_EXAMPLE="$ROOT/docker/.env.example"
-IMAGE_NAME="dev-team-dashboard:local"
+LOCAL_IMAGE="dev-team-dashboard:local"
+RELEASE_IMAGE="ghcr.io/naut1402/agent-workflow"
 
 WITH_RUNNERS=0
 DO_DOWN=0
 DO_BUILD=0
+RELEASE=
 CLI_PORT=
 
 usage() {
@@ -24,12 +26,14 @@ usage() {
 Usage: ./docker/install.sh [options]
 
   --runners, -r     Mount host Claude/Cursor auth (compose.runners.yml)
+  --release=X.Y.Z   Pull the released image from GHCR (persists to docker/.env)
   --build, -b       Rebuild image (Dockerfile / deps / corporate CA)
   --port=N, -p N    Host publish port (persists to docker/.env)
   --down            docker compose down
   -h, --help        Show this help
 
-Default is up -d without rebuild. Image is built automatically if missing.
+Default is up -d without rebuild. Local image is built automatically if missing.
+Roll back: run --release with the previous version.
 PORT: set DEV_TEAM_DASHBOARD_PORT in docker/.env or pass --port=N
       (host port only; container always listens on 5174).
 EOF
@@ -39,6 +43,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --runners|-r) WITH_RUNNERS=1; shift ;;
     --build|-b) DO_BUILD=1; shift ;;
+    --release=*) RELEASE="${1#--release=}"; shift ;;
     --down) DO_DOWN=1; shift ;;
     --port=*)
       CLI_PORT="${1#--port=}"
@@ -129,6 +134,21 @@ if [ -n "$CLI_PORT" ]; then
   persist_env_key DEV_TEAM_DASHBOARD_PORT "$CLI_PORT"
   echo "==> DEV_TEAM_DASHBOARD_PORT=$CLI_PORT (saved to $ENV_FILE_DOCKER)"
 fi
+
+if [ -n "$RELEASE" ]; then
+  if [ "$DO_BUILD" -eq 1 ]; then
+    echo "!! --release and --build cannot be combined" >&2
+    exit 1
+  fi
+  if ! printf '%s' "$RELEASE" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+    echo "!! invalid release: $RELEASE (expected X.Y.Z)" >&2
+    exit 1
+  fi
+  export DASHBOARD_IMAGE="$RELEASE_IMAGE:$RELEASE"
+elif [ "$DO_BUILD" -eq 1 ]; then
+  export DASHBOARD_IMAGE="$LOCAL_IMAGE"
+fi
+export DASHBOARD_IMAGE="${DASHBOARD_IMAGE:-$LOCAL_IMAGE}"
 
 # Normalize Windows / Git-Bash / MSYS paths to a filesystem path this shell can open.
 normalize_host_path() {
@@ -271,9 +291,20 @@ EOF
   stage_cursor_cli_auth
 fi
 
-if [ "$DO_BUILD" -eq 0 ] && ! docker image inspect "$IMAGE_NAME" >/dev/null 2>&1; then
-  echo "==> image $IMAGE_NAME missing — enabling --build"
-  DO_BUILD=1
+if [ "$DO_BUILD" -eq 0 ] && ! docker image inspect "$DASHBOARD_IMAGE" >/dev/null 2>&1; then
+  if [ "$DASHBOARD_IMAGE" = "$LOCAL_IMAGE" ]; then
+    echo "==> image $DASHBOARD_IMAGE missing — enabling --build"
+    DO_BUILD=1
+  else
+    # Pull trước khi đụng container đang chạy: pull hỏng thì bản cũ vẫn phục vụ.
+    echo "==> pull $DASHBOARD_IMAGE"
+    docker pull "$DASHBOARD_IMAGE"
+  fi
+fi
+
+# Ghi sau khi đã có image, để lần chạy sau dùng lại đúng bản.
+if [ -n "$RELEASE" ] || grep -q '^DASHBOARD_IMAGE=' "$ENV_FILE" 2>/dev/null; then
+  persist_env_key DASHBOARD_IMAGE "$DASHBOARD_IMAGE"
 fi
 
 if [ "$DO_BUILD" -eq 1 ]; then
@@ -284,13 +315,14 @@ echo "==> deploy (env-file=$ENV_FILE_DOCKER)"
 echo "    PUID=$PUID PGID=$PGID"
 echo "    DEV_TEAM_PROJECT_PATH=$DEV_TEAM_PROJECT_PATH"
 echo "    HOST_HOME=$HOST_HOME"
+echo "    image=$DASHBOARD_IMAGE"
 echo "    runners=$WITH_RUNNERS build=$DO_BUILD FIX_PROJECT_OWNERSHIP=$FIX_PROJECT_OWNERSHIP"
 echo "    UI http://127.0.0.1:${DEV_TEAM_DASHBOARD_PORT}/"
 
 if [ "$DO_BUILD" -eq 1 ]; then
   "${COMPOSE[@]}" up -d --build
 else
-  "${COMPOSE[@]}" up -d
+  "${COMPOSE[@]}" up -d --no-build
 fi
 
 echo "==> status"
