@@ -63,7 +63,13 @@
       // - Provider runner: caller lấy provider từ `getProvider(id)` (Map) dưới kiểu
       //   `RunnerProvider`, nên `execute`, `catalog`, `transcriptFormat`, `complete`…
       //   của từng hiện thực không có tham chiếu tĩnh nào.
-      "files": ["src/backend/http/FormRequest.ts", "src/features/runner/business/providers/*.ts"],
+      // - Nhóm tool MCP kế thừa `AbstractApiTools`: `AbstractMcpServer` gọi `definitions()`
+      //   qua kiểu `AbstractMcpTools`, cách hai tầng kế thừa nên Fallow không nối được.
+      "files": [
+        "src/backend/http/FormRequest.ts",
+        "src/features/runner/business/providers/*.ts",
+        "mcp/tools/{AutomationTools,CatalogTools,JobTools,TaskActionTools}.ts"
+      ],
       "rules": { "unused-class-members": "off" }
     }
   ],

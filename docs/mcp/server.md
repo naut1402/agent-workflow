@@ -1,7 +1,7 @@
 # MCP server — vai inbound
 ← [`./README.md`](./README.md) (MCP — tài liệu chủ đề)
 
-Dashboard **làm** MCP server: Claude Code spawn `bun run mcp` qua stdio và gọi vào bộ tool đọc project / task / artifact / knowledge, cộng 4 tool ghi khi mở mode `full`. Vai ngược lại — dashboard **gọi** MCP server khác — ở [`client.md`](client.md), không liên quan file này.
+Dashboard **làm** MCP server: Claude Code spawn `bun run mcp` qua stdio và gọi vào bộ tool đọc project / task / artifact / knowledge, cộng tool ghi ở mode `full` và tool giao việc ở mode `operator`. Máy khác kết nối qua HTTP: [§2.4](#24-kết-nối-từ-máy-khác--streamable-http). Vai ngược lại — dashboard **gọi** MCP server khác — ở [`client.md`](client.md), không liên quan file này.
 
 Nguồn của mọi con số trong trang này là code: `mcp/AbstractMcpServer.ts` · `mcp/AbstractMcpTools.ts` · `mcp/DashboardMcpServer.ts` · `mcp/tools/*Tools.ts`. Cấu trúc class: [§8.1](#81-cấu-trúc-class).
 
@@ -19,10 +19,35 @@ Nguồn của mọi con số trong trang này là code: `mcp/AbstractMcpServer.t
 | `get_task_context` | mọi mode | `{ taskId, project?, include? }` | `{ taskId, task, request, pipeline, artifacts, subtasks, state, rules }` | [§4.12](#412-get_task_context) |
 | `list_artifacts` | mọi mode | `{ taskId, project? }` | `{ artifacts, subtasks }` | [§4.6](#46-list_artifacts) |
 | `read_artifact` | mọi mode | `{ taskId, name, project? }` | `{ name, content, mtime }` | [§4.7](#47-read_artifact) |
-| `add_project` | chỉ `full` | `{ path, name? }` | `{ project }` | [§4.8](#48-add_project) |
-| `remove_project` | chỉ `full` | `{ id }` | `{ removed: true }` | [§4.9](#49-remove_project) |
-| `create_qa` | chỉ `full` | `{ taskId, questions, project? }` | `{ ok, path, created }` | [§4.10](#410-create_qa) |
-| `orchestrator_decide` | chỉ `full` | `{ action, stepId?, reason?, message?, summary?, context? }` | `{ applied }` | [§4.13](#413-orchestrator_decide) |
+| `add_project` | `full` · `operator` | `{ path, name? }` | `{ project }` | [§4.8](#48-add_project) |
+| `remove_project` | `full` · `operator` | `{ id }` | `{ removed: true }` | [§4.9](#49-remove_project) |
+| `create_qa` | `full` · `operator` | `{ taskId, questions, project? }` | `{ ok, path, created }` | [§4.10](#410-create_qa) |
+| `orchestrator_decide` | `full` · `operator` | `{ action, stepId?, reason?, message?, summary?, context? }` | `{ applied }` | [§4.13](#413-orchestrator_decide) |
+| `create_task` | chỉ `operator` | `{ prompt, name?, profileName?, runnerId?, branch?, parentTaskId?, knowledgeInputs?, autoReview?, run?, project? }` | `{ taskId, firstStepId, orchestrated, job }` | [§4.14](#414-nhóm-task--giao-và-lái-task) |
+| `run_task_step` | chỉ `operator` | `{ taskId, targetStepId?, skipIntermediate?, runnerId?, project? }` | `{ …, job }` | [§4.14](#414-nhóm-task--giao-và-lái-task) |
+| `send_task_feedback` | chỉ `operator` | `{ taskId, feedback, stepId?, mode?, project? }` | `{ …, job }` | [§4.14](#414-nhóm-task--giao-và-lái-task) |
+| `resolve_task_gate` | chỉ `operator` | `{ taskId, gateId, action, feedback?, project? }` | `{ id, state, mtime }` | [§4.14](#414-nhóm-task--giao-và-lái-task) |
+| `write_artifact` | chỉ `operator` | `{ taskId, name, content, mtime?, project? }` | `{ taskId, name, mtime }` | [§4.14](#414-nhóm-task--giao-và-lái-task) |
+| `list_jobs` | mọi mode | `{ status?, taskId?, limit? }` | `{ jobs }` | [§4.15](#415-nhóm-job) |
+| `get_job` | mọi mode | `{ jobId }` | `{ job, output }` | [§4.15](#415-nhóm-job) |
+| `get_job_log` | mọi mode | `{ jobId, tailChars? }` | `{ jobId, text, size, truncated }` | [§4.15](#415-nhóm-job) |
+| `get_job_proposal` | mọi mode | `{ jobId }` | `diff của proposal` | [§4.15](#415-nhóm-job) |
+| `cancel_job` | chỉ `operator` | `{ jobId }` | `{ cancelled, id }` | [§4.15](#415-nhóm-job) |
+| `review_job_proposal` | chỉ `operator` | `{ jobId, decision, feedback? }` | `{ job }` | [§4.15](#415-nhóm-job) |
+| `list_runners` | mọi mode | `{}` | `{ defaultRunnerId, runners }` | [§4.15](#415-nhóm-job) |
+| `list_automations` | mọi mode | `{ project? }` | `{ automations }` | [§4.16](#416-nhóm-automation) |
+| `list_automation_runs` | mọi mode | `{ automationId?, limit?, project? }` | `{ runs }` | [§4.16](#416-nhóm-automation) |
+| `list_automation_event_types` | mọi mode | `{}` | `{ types }` | [§4.16](#416-nhóm-automation) |
+| `create_automation` | chỉ `operator` | `{ name, triggers, actions, description?, enabled?, project? }` | `{ automation }` | [§4.16](#416-nhóm-automation) |
+| `update_automation` | chỉ `operator` | `{ automationId, name, triggers, actions, enabled, description?, project? }` | `{ automation }` | [§4.16](#416-nhóm-automation) |
+| `toggle_automation` | chỉ `operator` | `{ automationId, enabled, project? }` | `{ automation }` | [§4.16](#416-nhóm-automation) |
+| `run_automation` | chỉ `operator` | `{ automationId, project? }` | `{ run }` | [§4.16](#416-nhóm-automation) |
+| `delete_automation` | chỉ `operator` | `{ automationId, project? }` | `{ id, deleted }` | [§4.16](#416-nhóm-automation) |
+| `list_pipeline_profiles` | mọi mode | `{ name?, project? }` | `{ profiles }` / `{ name, pipeline }` | [§4.17](#417-nhóm-tra-cứu) |
+| `list_agents` | mọi mode | `{ project? }` | `{ agents }` | [§4.17](#417-nhóm-tra-cứu) |
+| `list_knowledge` | mọi mode | `{ q?, scope?, tags?, project? }` | `{ entries }` | [§4.17](#417-nhóm-tra-cứu) |
+| `save_knowledge` | chỉ `operator` | `{ title, content, id?, scope?, tags?, project? }` | `{ entry }` | [§4.17](#417-nhóm-tra-cứu) |
+| `get_usage_stats` | mọi mode | `{ projectId?, taskId?, from?, to?, groupBy? }` | `{ groupBy, groups, truncated, totals }` | [§4.17](#417-nhóm-tra-cứu) |
 
 ---
 
@@ -100,14 +125,41 @@ Danh sách tool trong câu là **những tool đang thiếu thật**, không c�
 > [runner] MCP: job điều phối tự gắn dev-team-dashboard ⇒ chạy với --strict-mcp-config, MCP server cấu hình sẵn trên máy KHÔNG được nạp cho lượt này
 > ```
 
+### 2.4 Kết nối từ máy khác — Streamable HTTP
+
+Dashboard standalone (`src/backend/standalone.ts`) phục vụ MCP ở `POST /mcp` trên cùng cổng với UI. Endpoint **tắt mặc định**; hai biến môi trường của tiến trình dashboard:
+
+| Biến | Ý nghĩa |
+|---|---|
+| `DEVTEAM_MCP_HTTP_TOKEN` | Bearer token, tối thiểu 32 ký tự. Không đặt hoặc quá ngắn ⇒ `/mcp` trả 404. Sinh bằng `openssl rand -hex 32` |
+| `DEVTEAM_MCP_HTTP_MODE` | `readonly` (mặc định) · `full` · `operator`. Tách khỏi `DEVTEAM_MCP_MODE` để bật quyền ghi cho agent trên máy không mở quyền đó ra mạng |
+
+Khai ở Claude Code trên máy client:
+
+```bash
+claude mcp add --transport http --scope user agent-workflow https://<host>/mcp \
+  --header "Authorization: Bearer ${DEVTEAM_MCP_HTTP_TOKEN}"
+```
+
+> [!CAUTION]
+> <span style="color:#e5534b">Token mode `operator` tương đương **quyền chạy lệnh trên máy dashboard**: `create_task` khởi chạy agent, `create_automation` nhận action `runCommand`. Chỉ phát hành qua HTTPS, không commit, lộ thì đổi biến rồi khởi động lại.</span>
+> <span style="color:#e5534b">Token này chỉ khoá `/mcp`. `/api/*` có lớp bảo vệ riêng (`DASHBOARD_JWT_SECRET` hoặc proxy có đăng nhập); mở dashboard ra internet mà bỏ trống lớp đó thì khoá `/mcp` không còn ý nghĩa.</span>
+
+- **Stateless** — mỗi POST một server + transport (`mcp/http.ts`), không có session: dashboard khởi động lại thì client gọi tiếp được. `GET` / `DELETE` trả 405.
+- **Không có `orchestrator_decide`** (`RemoteDashboardMcpServer`) — tool đó cần token của lượt điều phối.
+- **Mã HTTP** — 401 sai token · 400 JSON hỏng · 413 body quá 4 MiB.
+- **Request log** ghi method và tên tool, không ghi tham số.
+- **Chỉ có ở `bun run serve`** — transport Vite dev không phục vụ `/mcp`.
+
 ---
 
 ## 3. Mode vận hành
 
 | Mode | Tool được đăng ký |
 |---|---|
-| `readonly` (mặc định) | 8 tool đọc — `list_projects` · `get_project` · `get_knowledge_bundle` · `list_tasks` · `get_task_state` · `get_task_context` · `list_artifacts` · `read_artifact` |
-| `full` | 8 tool trên + 4 tool ghi — `add_project` · `create_qa` · `remove_project` · `orchestrator_decide` |
+| `readonly` (mặc định) | 20 tool đọc — `list_projects` · `get_project` · `get_knowledge_bundle` · `list_tasks` · `get_task_state` · `get_task_context` · `list_artifacts` · `read_artifact` · `get_job` · `get_job_log` · `get_job_proposal` · `list_jobs` · `list_runners` · `list_automations` · `list_automation_runs` · `list_automation_event_types` · `list_pipeline_profiles` · `list_agents` · `list_knowledge` · `get_usage_stats` |
+| `full` | 20 tool trên + 4 tool ghi — `add_project` · `create_qa` · `remove_project` · `orchestrator_decide` |
+| `operator` | 24 tool trên + 13 tool thao tác — `create_task` · `run_task_step` · `send_task_feedback` · `resolve_task_gate` · `write_artifact` · `cancel_job` · `review_job_proposal` · `create_automation` · `update_automation` · `toggle_automation` · `run_automation` · `delete_automation` · `save_knowledge` |
 
 > ⚠️ **Nâng từ 1.1.x**: mặc định đổi thành `readonly`, nên `add_project` / `create_qa` / `remove_project` biến khỏi `tools/list` nếu không khai gì. Riêng `create_qa` là tool mà template agent của 1.1.8 được dạy gọi — ở mặc định mới agent sẽ **không nhìn thấy** nó. Giữ hành vi cũ bằng `"env": { "DEVTEAM_MCP_MODE": "full" }` trong entry `mcpServers` của client (§2.2).
 
@@ -116,7 +168,7 @@ Danh sách tool trong câu là **những tool đang thiếu thật**, không c�
 - **Thứ tự ưu tiên**: CLI `--mode=<x>` (hoặc `--mode <x>`) → env `DEVTEAM_MCP_MODE` → `readonly`.
 - **CLI sai KHÔNG rơi ngược về env.** Giá trị không thuộc `MCP_MODES` — kể cả chuỗi rỗng và sai hoa thường — chỉ sinh một dòng cảnh báo ra `stderr` rồi lùi về `readonly`. Một lỗi gõ phím không được lặng lẽ nâng quyền lên `full`. Ngược lại, **không khai `--mode`** thì mới rơi về env: `AbstractMcpServer.parseModeArg` trả `null` khi vắng flag và chuỗi rỗng khi có flag mà thiếu giá trị.
 - **Lọc ở khâu đăng ký**, không phải lúc gọi (`AbstractMcpServer.tools()`): tool ngoài quyền **biến khỏi `tools/list`**. Agent không thấy thì không thử, không tiêu token, và bề mặt tấn công thu nhỏ thật — 🚫 không phải hiện ra rồi bị từ chối lúc gọi.
-- **Mode cấp quyền, tool khai quyền** — `MODE_ACCESS` (`mcp/AbstractMcpServer.ts`): `readonly` → `read`, `full` → `read` + `write`. Mỗi `ToolDef` khai `access`; `AbstractMcpServer.isToolEnabled(mode, access)` là allowlist, quyền lạ luôn `false`.
+- **Mode cấp quyền, tool khai quyền** — `MODE_ACCESS` (`mcp/AbstractMcpServer.ts`): `readonly` → `read`, `full` → `read` + `write`, `operator` → `read` + `write` + `operate`. Mỗi `ToolDef` khai `access`; `AbstractMcpServer.isToolEnabled(mode, access)` là allowlist, quyền lạ luôn `false`.
 
 ### 3.1 `instructions`
 
@@ -347,6 +399,36 @@ Ra lệnh điều phối cho task đang chạy, **có hiệu lực ngay** — th
 
 ---
 
+### 4.14 Nhóm task — giao và lái task
+
+`create_task` · `run_task_step` · `send_task_feedback` · `resolve_task_gate` · `write_artifact` (`mcp/tools/TaskActionTools.ts`). Lớp vỏ của REST dashboard ([§8.5](#85-tool-gọi-rest)); ràng buộc nghiệp vụ và khoá theo task giữ nguyên như khi bấm trên UI.
+
+- **Giao một việc**: `create_task` với `run: true`, rồi theo dõi bằng `list_jobs { taskId }` và `get_task_state`. Pipeline bật node điều phối thì `orchestrated: true` và `job` là `null` — node điều phối tự khởi chạy.
+- **`resolve_task_gate`** đối chiếu `gateId` với gate đang chờ rồi mới ghi. Đây là quyết định của người; mô tả tool yêu cầu agent chỉ gọi khi người dùng đã nói rõ.
+- **`write_artifact`** kèm `mtime` thì bị từ chối (`invalid_input`) khi file đã đổi.
+
+### 4.15 Nhóm job
+
+`list_jobs` · `get_job` · `get_job_log` · `get_job_proposal` · `cancel_job` · `review_job_proposal` · `list_runners` (`mcp/tools/JobTools.ts`).
+
+- **Job trả về theo allowlist** (`publicJob`), không spread `metadata`: job điều phối mang `orchestratorToken` trong đó.
+- **`list_runners`** chỉ trả id, tên, trạng thái, provider, model — không trả connection hay credential.
+- **Job là toàn cục**, không theo project: mỗi job có `projectId`.
+
+### 4.16 Nhóm automation
+
+`list_automations` · `list_automation_runs` · `list_automation_event_types` · `create_automation` · `update_automation` · `toggle_automation` · `run_automation` · `delete_automation` (`mcp/tools/AutomationTools.ts`).
+
+- **Schema trigger / action** dùng lại `features/automations/schemas/automation.ts`.
+- **`update_automation` thay toàn bộ nội dung** — đọc bằng `list_automations` trước, gửi lại đủ trường.
+- **Việc chạy một lần ngay** dùng `create_task`, không cần rule.
+
+### 4.17 Nhóm tra cứu
+
+`list_pipeline_profiles` · `list_agents` · `list_knowledge` · `save_knowledge` · `get_usage_stats` (`mcp/tools/CatalogTools.ts`). `save_knowledge` có `id` là sửa entry đó, không có là tạo mới.
+
+---
+
 ## 5. Hợp đồng kết quả (envelope)
 
 ### 5.1 Kết quả thành công
@@ -387,13 +469,13 @@ Mã lỗi **thực sự phát ra**:
 
 Kiểu `McpErrorCode` (`mcp/AbstractMcpTools.ts`) còn khai **1 mã dự phòng chưa nơi nào phát ra**: `forbidden_in_mode` — không phát vì mode lọc ngay ở khâu đăng ký, tool ngoài quyền biến khỏi `tools/list` chứ không bị từ chối lúc gọi (§3). 🚫 Đừng viết client bám vào mã này.
 
-### 5.3 Ba tool không phát `structuredContent`
+### 5.3 Tool không phát `structuredContent`
 
-Đúng **ba** tool: `get_knowledge_bundle`, `read_artifact` và `get_task_context`.
+`get_knowledge_bundle`, `read_artifact`, `get_task_context` và mọi tool gọi REST ([§8.5](#85-tool-gọi-rest)).
 
 - **Hợp đồng cho client**: đọc `content[0].text` rồi `JSON.parse`.
 - `structuredContent` là **khoá bị bỏ hẳn** khỏi object trả về — 🚫 không phải gán `undefined`.
-- Ba tool này cũng cố ý 🚫 **không** khai `outputSchema`, nhất quán với bảng ở [§4.3](#43-get_knowledge_bundle), [§4.7](#47-read_artifact) và [§4.12](#412-get_task_context).
+- Các tool này cũng cố ý 🚫 **không** khai `outputSchema`, nhất quán với bảng ở [§4.3](#43-get_knowledge_bundle), [§4.7](#47-read_artifact) và [§4.12](#412-get_task_context).
 - Lý do: payload mang nội dung file — bundle có trần 1 MiB, nhân đôi qua stdio là 2 MiB cho một lời gọi.
 
 9 tool còn lại phát đủ cả `content` lẫn `structuredContent`.
@@ -459,8 +541,7 @@ Mã nằm ở `_meta.error.code`. Object trả về 🚫 không có khoá `struc
 
 ## 7. Giới hạn đã biết
 
-- **Chỉ transport stdio.** HTTP / SSE chưa hỗ trợ ở vai server. (Vai client thì có — xem [`client.md`](client.md) §3.3.)
-- **Đường ghi task duy nhất là `create_qa`.** Không có tool ghi artifact hay quyết HITL gate.
+- **HTTP dùng một token chung.** Chưa có OAuth hay danh tính từng client; audit log không phân biệt được client nào gọi.
 - **Thao tác ghi không tới SSE của dashboard.** `add_project` / `remove_project` **có** vào audit log và `events.jsonl` (`installEventLogSubscriber` chạy trong `DashboardMcpServer.onStart()`), nhưng event bus là **in-process** và MCP server là tiến trình khác với dashboard. Dashboard đang mở phải refresh tay.
 - **Danh sách tool tồn tại ở nhiều bản sao.** Nguồn cho máy là `definitions()` của các class trong `mcp/tools/`; nguồn cho người là trang này. Thêm / đổi / xoá một tool phải sửa [§1](#1-bảng-tool), §3 của trang này **và** bảng mode ở [`README.md`](README.md) của chủ đề; 🚫 không có test nào bắt được lệch. Root `README.md` 🚫 không chép bảng tool — chỉ trỏ về `docs/mcp/`.
 
@@ -479,7 +560,10 @@ Mỗi file trong `mcp/` là một class; ngoại lệ duy nhất là entry theo 
 | `AbstractMcpServer.ts` | `AbstractMcpServer` | `McpMode` + giải mode từ argv/env (static `resolveMode`, env var và nhãn truyền vào), lọc tool theo mode, sinh `instructions`, `build()` ra `McpServer` của SDK, `start(transport)` |
 | `AbstractMcpTools.ts` | `AbstractMcpTools` | Base nhóm tool: `ok` / `fail` / `requireRoot` (qua `RootResolver` tiêm vào constructor); kèm `ToolDef`, `READ_ONLY_ANNOTATIONS` |
 | `DashboardMcpServer.ts` | `DashboardMcpServer` | Chi tiết của dashboard: tên server và `MODE_ENV_VAR` (đọc từ `SelfMcpServer`), `resolveRoot` (registry), chọn nhóm tool, preamble `instructions`, cảnh báo khởi động, `onStart()` |
-| `tools/TaskTools.ts` · `tools/KnowledgeTools.ts` · `tools/ProjectTools.ts` | `*Tools` | Khai `ToolDef` và handler là method; chia theo feature được gọi tới |
+| `tools/TaskTools.ts` · `tools/KnowledgeTools.ts` · `tools/ProjectTools.ts` · `tools/{TaskAction,Job,Automation,Catalog}Tools.ts` | `*Tools` | Khai `ToolDef` và handler là method; chia theo feature được gọi tới |
+| `RemoteDashboardMcpServer.ts` | `RemoteDashboardMcpServer` | Bộ tool và mode của transport HTTP |
+| `AbstractApiTools.ts` · `DashboardApi.ts` | cùng tên | Base của nhóm tool gọi REST và client REST loopback ([§8.5](#85-tool-gọi-rest)) |
+| `http.ts` | — | Entry transport Streamable HTTP: xác thực token, `standalone.ts` gắn vào `/mcp` ([§2.4](#24-kết-nối-từ-máy-khác--streamable-http)) |
 | `stdio.ts` | — | Entry transport stdio: `new DashboardMcpServer(DashboardMcpServer.resolveMode()).start(new StdioServerTransport())`. Transport khác = thêm `mcp/<transport>.ts` |
 
 - **Một tool = một `ToolDef`** trong `definitions()` của nhóm — tên, `access`, schema input/output, annotations, handler, `hint`, `unavailableHint`. Thêm tool chỉ sửa nhóm đó và §1 của trang này.
@@ -512,3 +596,10 @@ Mỗi file trong `mcp/` là một class; ngoại lệ duy nhất là entry theo 
 - **`installEventLogSubscriber()` gọi trong `onStart()`** — event bus in-process, thiếu subscriber thì `emitEntity` không vào `events.jsonl`. Giới hạn SSE ở [§7](#7-giới-hạn-đã-biết).
 - **`add_project` / `remove_project` không gọi `MonitorController`** — controller cần `Context` của Hono. Handler tự `emitAudit` + `emitEntity` với cùng shape mà `src/features/monitor/controller.ts` phát.
 - **`stdio.ts` chỉ gọi `start()` khi `import.meta.main`** — test import class không khởi động stdio transport.
+
+### 8.5 Tool gọi REST
+
+- **Nhóm `AbstractApiTools`** (`TaskActionTools` · `JobTools` · `AutomationTools` · `CatalogTools`) gọi REST của dashboard trên loopback qua `DashboardApi`, không gọi `business/`: job queue và bộ lập lịch automation sống trong tiến trình dashboard. Dùng qua stdio thì dashboard phải đang chạy, không thì tool trả `internal`.
+- **Base URL** — `DEV_TEAM_SELF_BASE_URL`, không có thì `http://127.0.0.1:<DEV_TEAM_DASHBOARD_PORT | 5174>`. Bật `DASHBOARD_JWT_SECRET` thì `DashboardApi` tự ký JWT sống 60 giây.
+- **Mã lỗi** — 404 → `not_found`; 4xx khác → `invalid_input`; 401, 5xx, không kết nối được → `internal`.
+- **Quyền `operate` tách khỏi `write`** — job điều phối được gắn `--mode=full`; gộp chung thì agent điều phối tự duyệt được gate của chính nó.
