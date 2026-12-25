@@ -44,7 +44,9 @@ Nguồn của mọi con số trong trang này là code: `mcp/AbstractMcpServer.t
 | `run_automation` | chỉ `operator` | `{ automationId, project? }` | `{ run }` | [§4.16](#416-nhóm-automation) |
 | `delete_automation` | chỉ `operator` | `{ automationId, project? }` | `{ id, deleted }` | [§4.16](#416-nhóm-automation) |
 | `list_pipeline_profiles` | mọi mode | `{ name?, project? }` | `{ profiles }` / `{ name, pipeline }` | [§4.17](#417-nhóm-tra-cứu) |
+| `save_pipeline_profile` | chỉ `operator` | `{ name, pipeline, project? }` | `{ saved, name }` | [§4.17](#417-nhóm-tra-cứu) |
 | `list_agents` | mọi mode | `{ project? }` | `{ agents }` | [§4.17](#417-nhóm-tra-cứu) |
+| `save_agent` | chỉ `operator` | `{ name, sections, description?, model?, skills?, project? }` | `{ saved, name, scope }` | [§4.17](#417-nhóm-tra-cứu) |
 | `list_knowledge` | mọi mode | `{ q?, scope?, tags?, project? }` | `{ entries }` | [§4.17](#417-nhóm-tra-cứu) |
 | `save_knowledge` | chỉ `operator` | `{ title, content, id?, scope?, tags?, project? }` | `{ entry }` | [§4.17](#417-nhóm-tra-cứu) |
 | `get_usage_stats` | mọi mode | `{ projectId?, taskId?, from?, to?, groupBy? }` | `{ groupBy, groups, truncated, totals }` | [§4.17](#417-nhóm-tra-cứu) |
@@ -159,7 +161,7 @@ claude mcp add --transport http --scope user agent-workflow https://<host>/mcp \
 |---|---|
 | `readonly` (mặc định) | 20 tool đọc — `list_projects` · `get_project` · `get_knowledge_bundle` · `list_tasks` · `get_task_state` · `get_task_context` · `list_artifacts` · `read_artifact` · `get_job` · `get_job_log` · `get_job_proposal` · `list_jobs` · `list_runners` · `list_automations` · `list_automation_runs` · `list_automation_event_types` · `list_pipeline_profiles` · `list_agents` · `list_knowledge` · `get_usage_stats` |
 | `full` | 20 tool trên + 4 tool ghi — `add_project` · `create_qa` · `remove_project` · `orchestrator_decide` |
-| `operator` | 24 tool trên + 13 tool thao tác — `create_task` · `run_task_step` · `send_task_feedback` · `resolve_task_gate` · `write_artifact` · `cancel_job` · `review_job_proposal` · `create_automation` · `update_automation` · `toggle_automation` · `run_automation` · `delete_automation` · `save_knowledge` |
+| `operator` | 24 tool trên + 15 tool thao tác — `create_task` · `run_task_step` · `send_task_feedback` · `resolve_task_gate` · `write_artifact` · `cancel_job` · `review_job_proposal` · `create_automation` · `update_automation` · `toggle_automation` · `run_automation` · `delete_automation` · `save_knowledge` · `save_pipeline_profile` · `save_agent` |
 
 > ⚠️ **Nâng từ 1.1.x**: mặc định đổi thành `readonly`, nên `add_project` / `create_qa` / `remove_project` biến khỏi `tools/list` nếu không khai gì. Riêng `create_qa` là tool mà template agent của 1.1.8 được dạy gọi — ở mặc định mới agent sẽ **không nhìn thấy** nó. Giữ hành vi cũ bằng `"env": { "DEVTEAM_MCP_MODE": "full" }` trong entry `mcpServers` của client (§2.2).
 
@@ -425,7 +427,11 @@ Ra lệnh điều phối cho task đang chạy, **có hiệu lực ngay** — th
 
 ### 4.17 Nhóm tra cứu
 
-`list_pipeline_profiles` · `list_agents` · `list_knowledge` · `save_knowledge` · `get_usage_stats` (`mcp/tools/CatalogTools.ts`). `save_knowledge` có `id` là sửa entry đó, không có là tạo mới.
+`list_pipeline_profiles` · `save_pipeline_profile` · `list_agents` · `save_agent` · `list_knowledge` · `save_knowledge` · `get_usage_stats` (`mcp/tools/CatalogTools.ts`).
+
+- **`save_knowledge`** — có `id` là sửa entry đó, không có là tạo mới.
+- **`save_pipeline_profile`** — ghi đè profile cùng tên. `pipeline` cùng shape với kết quả `list_pipeline_profiles` khi có `name`; step id bắt đầu bằng `__` bị từ chối.
+- **`save_agent`** — ghi đè custom agent cùng tên ở scope project; step pipeline gọi nó là `dashboard:<name>`. `sections` nhận `role` · `workflow` · `guardrail` · `output`, mỗi mục một đoạn markdown.
 
 ---
 
