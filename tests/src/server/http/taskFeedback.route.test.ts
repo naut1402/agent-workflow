@@ -27,7 +27,12 @@ const stubProvider: RunnerProvider = {
   async execute(_req: ExecuteRequest): Promise<ExecuteResult> {
     if (gated) {
       await new Promise<void>((r) => {
-        resolveGate = r
+        // Job của ca trước có thể cũng đang đợi ở đây; mở gate là thả tất cả.
+        const previous = resolveGate
+        resolveGate = () => {
+          previous?.()
+          r()
+        }
       })
     }
     return { ok: true, exitCode: 0, durationMs: 1 }
@@ -136,6 +141,7 @@ afterAll(() => {
 })
 afterEach(() => {
   gated = false
+  resolveGate?.()
   resolveGate = null
 })
 
@@ -183,6 +189,7 @@ describe('POST /api/tasks/:id/feedback', () => {
     // recent finished job is now reviewer's, not the implementer job returned
     // above.
     await waitForPhase('F1', (p) => p === 'completed')
+    await waitIdle('F1')
     const reviewerJob = listJobs(50).find(
       (j) => j.metadata?.taskId === 'F1' && j.metadata?.pipelineStepId === 'reviewer',
     )
@@ -373,6 +380,7 @@ describe('GET /api/tasks/:id/chat', () => {
     // task as having a live job and skips the finished-job transcript fallback,
     // so transcriptFound flips to false depending on how fast the chain runs.
     await waitForPhase('C2', (p) => p === 'completed')
+    await waitIdle('C2')
 
     const res = await app.request(`/api/tasks/C2/chat?project=${PROJECT_ID}&stepId=implementer`)
     expect(res.status).toBe(200)

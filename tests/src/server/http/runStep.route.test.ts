@@ -31,7 +31,12 @@ const stubProvider: RunnerProvider = {
   async execute(_req: ExecuteRequest): Promise<ExecuteResult> {
     if (gated) {
       await new Promise<void>((r) => {
-        resolveGate = r
+        // Job của ca trước có thể cũng đang đợi ở đây; mở gate là thả tất cả.
+        const previous = resolveGate
+        resolveGate = () => {
+          previous?.()
+          r()
+        }
       })
     }
     return { ok: true, exitCode: 0, durationMs: 1 }
@@ -79,6 +84,17 @@ async function waitForPhase(taskId: string, predicate: (phase: string | null) =>
   }
   const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'))
   throw new Error(`current_phase never matched (last=${state.current_phase})`)
+}
+
+/** Gate mở sau khi job của step có gate chạy xong, tức sau lúc `current_phase` đổi. */
+async function waitForGate(taskId: string, tries = 400) {
+  const stateFile = path.join(root, '.dev-state', `${taskId}.json`)
+  for (let i = 0; i < tries; i++) {
+    const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'))
+    if (state.hitl_pending) return state
+    await sleep(5)
+  }
+  throw new Error(`gate of ${taskId} never opened`)
 }
 
 function seedTask(taskId: string, state: Record<string, unknown>, requestBody = 'do the thing') {
@@ -153,8 +169,7 @@ describe('POST /api/tasks/:id/run-step', () => {
     // implementer → reviewer chained automatically; reviewer has a gate so the
     // chain must not reach pr-creator on its own — instead its gate opens.
     await waitForPhase('R2', (p) => p === 'reviewer')
-    await sleep(50)
-    const state = JSON.parse(fs.readFileSync(path.join(root, '.dev-state', 'R2.json'), 'utf8'))
+    const state = await waitForGate('R2')
     expect(state.current_phase).toBe('reviewer')
     expect(state.hitl_pending).toBe('hitl-3')
   })
@@ -213,8 +228,7 @@ describe('POST /api/tasks/:id/run-step', () => {
     expect(job.metadata.pipelineStepId).toBe('stepA')
     await settle(job.id)
     await waitForPhase('R12', (p) => p === 'stepC')
-    await sleep(50)
-    const state = JSON.parse(fs.readFileSync(path.join(root, '.dev-state', 'R12.json'), 'utf8'))
+    const state = await waitForGate('R12')
     expect(state.hitl_pending).toBe('hitl-r12')
     // stepB must have been auto-submitted and run without a second run-step call.
     const stepBJob = listJobs(50).find(
