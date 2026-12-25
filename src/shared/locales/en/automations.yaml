@@ -150,7 +150,7 @@ form:
 pending:
   webhook: 'Integration triggers (PR/issue comments, mentions, CI/CD failures, Slack DMs) and GitHub-style webhook signatures arrive in a later phase — issue #233.'
 webhook:
-  title: 'Webhook — {name}'
+  title: Webhook — {name}
   url: URL (POST)
   usage: 'Send the secret in the "Authorization: Bearer …" or "X-Webhook-Token" header; the body is JSON, 256 KiB at most.'
   secret: Secret

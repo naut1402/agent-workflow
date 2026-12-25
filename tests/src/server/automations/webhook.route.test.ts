@@ -304,12 +304,19 @@ describe('vòng đời secret', () => {
   test('danh sách rule báo configured + url, không lộ hash', async () => {
     const id = await createRule()
     await createRule({ name: 'Event rule', triggers: EVENT_TRIGGERS })
-    const snapshot = async () => ((await (await api('GET', '/api/automations')).json()) as any).automations
+    // Thứ tự liệt kê rule theo thứ tự file của hệ điều hành — tra theo id.
+    const snapshot = async () => {
+      const { automations } = (await (await api('GET', '/api/automations')).json()) as any
+      return {
+        hook: automations.find((r: any) => r.id === id)?.webhook,
+        others: automations.filter((r: any) => r.id !== id).map((r: any) => r.webhook),
+      }
+    }
     const url = `/api/hooks/${PROJECT}/${id}`
 
-    expect((await snapshot()).map((r: any) => r.webhook)).toEqual([{ configured: false, url }, undefined])
+    expect(await snapshot()).toEqual({ hook: { configured: false, url }, others: [undefined] })
     await rotate(id)
-    expect((await snapshot()).map((r: any) => r.webhook)).toEqual([{ configured: true, url }, undefined])
+    expect(await snapshot()).toEqual({ hook: { configured: true, url }, others: [undefined] })
   })
 
   test('trigger registry ghi nhận kind webhook', async () => {
