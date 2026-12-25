@@ -37,6 +37,8 @@ export abstract class AbstractApiTools extends AbstractMcpTools {
     super(resolveRoot)
   }
 
+  abstract override definitions(): ToolDef[]
+
   protected tool(spec: ApiToolSpec): ToolDef {
     const annotations = spec.access === 'read'
       ? READ_ONLY_ANNOTATIONS

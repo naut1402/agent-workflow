@@ -55,10 +55,7 @@ export class TaskActionTools extends AbstractApiTools {
           runnerId: RunnerId.optional(),
         },
         run: ({ project: projectId, taskId, ...body }) =>
-          this.call('POST', `/api/tasks/${taskId}/run-step`, { project: projectId, body }, (p) => ({
-            ...p,
-            job: publicJob(p?.job),
-          })),
+          this.startJob(taskId, 'run-step', projectId, body),
       }),
       this.tool({
         name: 'send_task_feedback',
@@ -74,10 +71,7 @@ export class TaskActionTools extends AbstractApiTools {
             .describe('`queue` (default) waits for the running job; `immediate` cancels it.'),
         },
         run: ({ project: projectId, taskId, ...body }) =>
-          this.call('POST', `/api/tasks/${taskId}/feedback`, { project: projectId, body }, (p) => ({
-            ...p,
-            job: publicJob(p?.job),
-          })),
+          this.startJob(taskId, 'feedback', projectId, body),
       }),
       this.tool({
         name: 'resolve_task_gate',
@@ -118,6 +112,13 @@ export class TaskActionTools extends AbstractApiTools {
           ),
       }),
     ]
+  }
+
+  private startJob(taskId: string, action: string, projectId: string | undefined, body: unknown): Promise<any> {
+    return this.call('POST', `/api/tasks/${taskId}/${action}`, { project: projectId, body }, (p) => ({
+      ...p,
+      job: publicJob(p?.job),
+    }))
   }
 
   private async resolveGate({ project: projectId, taskId, gateId, action, feedback }: any): Promise<any> {
