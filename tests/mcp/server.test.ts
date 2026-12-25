@@ -300,13 +300,24 @@ describe('get_knowledge_bundle', () => {
 // ═══ Nhóm A · tools/list theo mode (TC-15 … TC-23) ════════════════════════════
 
 const READ_TOOL_NAMES = [
+  'get_job',
+  'get_job_log',
+  'get_job_proposal',
   'get_knowledge_bundle',
   'get_project',
-  // Tbefa5f4c: tool đọc thứ 8 — có mặt ở CẢ HAI mode (TC-K15/TC-K16).
   'get_task_context',
   'get_task_state',
+  'get_usage_stats',
+  'list_agents',
   'list_artifacts',
+  'list_automation_event_types',
+  'list_automation_runs',
+  'list_automations',
+  'list_jobs',
+  'list_knowledge',
+  'list_pipeline_profiles',
   'list_projects',
+  'list_runners',
   'list_tasks',
   'read_artifact',
 ]
@@ -360,7 +371,7 @@ describe('DashboardMcpServer.build', () => {
     expect(new DashboardMcpServer().build()).toBeTruthy()
   })
 
-  test('TC-15: không tham số → đúng 8 tool đọc, KHÔNG có tool ghi (D7)', async () => {
+  test('TC-15: không tham số → đúng 20 tool đọc, KHÔNG có tool ghi (D7)', async () => {
     const names = (await toolsOf()).map((t) => t.name).sort()
     expect(names).toEqual(READ_TOOL_NAMES)
     expect(names).not.toContain('add_project')
@@ -371,9 +382,9 @@ describe('DashboardMcpServer.build', () => {
     expect((await toolsOf('readonly')).map((t) => t.name).sort()).toEqual(READ_TOOL_NAMES)
   })
 
-  test('TC-17: mode full → đủ 12 tool', async () => {
+  test('TC-17: mode full → đủ 24 tool', async () => {
     expect((await toolsOf('full')).map((t) => t.name).sort()).toEqual(ALL_TOOL_NAMES)
-    expect(ALL_TOOL_NAMES).toHaveLength(12)
+    expect(ALL_TOOL_NAMES).toHaveLength(24)
   })
 
   test('TC-18: annotations khớp bảng vai trò đọc/ghi', async () => {
@@ -812,7 +823,7 @@ describe('tiến trình bun run mcp (stdio thật)', () => {
     })
   }, 20_000)
 
-  test('TC-90: tools/list thật qua stdio, không đặt mode → 8 tool đọc', async () => {
+  test('TC-90: tools/list thật qua stdio, không đặt mode → 20 tool đọc', async () => {
     await withStdioClient({ DEV_TEAM_DASHBOARD_HOME: home, DEVTEAM_MCP_MODE: '' }, [], async (client) => {
       const names = (await client.listTools()).tools.map((t) => t.name).sort()
       expect(names).toEqual(READ_TOOL_NAMES)

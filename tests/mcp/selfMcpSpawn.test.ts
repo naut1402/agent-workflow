@@ -90,8 +90,8 @@ describe('TC-D07: entry tự gắn spawn được và lộ đúng tool điều p
     await withSelfEntry({}, async (client) => {
       const names = (await client.listTools()).tools.map((t) => t.name).sort()
       expect(names).toContain('orchestrator_decide')
-      // Mode `full` ⇒ đủ 12 tool, không chỉ riêng tool điều phối.
-      expect(names).toHaveLength(12)
+      // Mode `full` ⇒ đủ 24 tool, không chỉ riêng tool điều phối.
+      expect(names).toHaveLength(24)
       // `instructions` của chính phiên này phải dạy gọi tool, không dạy in JSON.
       expect(String(client.getInstructions() ?? '')).toContain('`orchestrator_decide` —')
     })

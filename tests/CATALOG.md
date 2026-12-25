@@ -20,7 +20,7 @@ Quy ước: [`docs/agent-rules/testing.md`](../docs/agent-rules/testing.md) §3�
 | Suite | Runner | Vùng source phủ | Số file | Lệnh chạy |
 |---|---|---|---|---|
 | `tests/architecture` | bun | `features/orchestrator/schemas`, `features/statistics/controller.ts`, `mcp` | 4 | `bun test tests/architecture` |
-| `tests/mcp` | bun | `mcp`, `backend/log`, `backend/events` | 6 | `bun test tests/mcp` |
+| `tests/mcp` | bun | `mcp`, `backend/log`, `backend/events` | 7 | `bun test tests/mcp` |
 | `tests/src` | vitest | — | 1 | `npx vitest run tests/src/*.test.ts` |
 | `tests/src/backend/configs` | vitest | `backend/configs` | 1 | `npx vitest run tests/src/backend/configs` |
 | `tests/src/backend/events` | bun | `backend/events` | 1 | `bun test tests/src/backend/events` |
