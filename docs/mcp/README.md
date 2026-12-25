@@ -9,7 +9,7 @@ Repo này dính tới MCP theo **hai vai ngược chiều nhau**. Phân biệt t
 
 | Vai | Nghĩa | Nơi cấu hình | Đọc |
 |---|---|---|---|
-| **Server (inbound)** | Dashboard **làm** MCP server; Claude Code gọi vào qua stdio | Chạy `bun run mcp`, khai ở `mcpServers` của client (§Quickstart) | [`server.md`](server.md) |
+| **Server (inbound)** | Dashboard **làm** MCP server; Claude Code gọi vào qua stdio hoặc HTTP | Chạy `bun run mcp`, khai ở `mcpServers` của client (§Quickstart) | [`server.md`](server.md) |
 | **Client (outbound)** | Dashboard **gọi** MCP server khác (playwright, serena…) | Tab **MCP** của Runner Config | [`client.md`](client.md) |
 
 Tách ngay đầu trang vì đây là chỗ người đọc hay đi nhầm nhánh. Hai vai không dùng chung một dòng code nào — `mcp/` là vai server, `src/features/mcp/` là vai client.
@@ -21,6 +21,7 @@ Tách ngay đầu trang vì đây là chỗ người đọc hay đi nhầm nhán
 | Tôi muốn… | Đọc |
 |---|---|
 | Cho Claude Code đọc task / artifact / knowledge của dashboard | [`server.md`](server.md) §2 — Chạy và khai báo ở client |
+| Cho agent ở máy khác giao việc cho dashboard | [`server.md`](server.md) §2.4 — Streamable HTTP |
 | Gọi một tool cụ thể, cần biết field và ràng buộc | [`server.md`](server.md) §4 — Tham chiếu từng tool |
 | Hiểu vì sao client không thấy mã lỗi ở `structuredContent` | [`server.md`](server.md) §5 — Hợp đồng kết quả (envelope) |
 | Khai một MCP server ngoài cho job của runner | [`client.md`](client.md) |
@@ -58,8 +59,9 @@ Tách ngay đầu trang vì đây là chỗ người đọc hay đi nhầm nhán
 
 | Mode | Tool được đăng ký |
 |---|---|
-| `readonly` (mặc định) | 8 tool đọc — `list_projects` · `get_project` · `get_knowledge_bundle` · `list_tasks` · `get_task_state` · `get_task_context` · `list_artifacts` · `read_artifact` |
-| `full` | 8 tool trên + 4 tool ghi — `add_project` · `create_qa` · `remove_project` · `orchestrator_decide` |
+| `readonly` (mặc định) | 20 tool đọc — `list_projects` · `get_project` · `get_knowledge_bundle` · `list_tasks` · `get_task_state` · `get_task_context` · `list_artifacts` · `read_artifact` · `get_job` · `get_job_log` · `get_job_proposal` · `list_jobs` · `list_runners` · `list_automations` · `list_automation_runs` · `list_automation_event_types` · `list_pipeline_profiles` · `list_agents` · `list_knowledge` · `get_usage_stats` |
+| `full` | 20 tool trên + 4 tool ghi — `add_project` · `create_qa` · `remove_project` · `orchestrator_decide` |
+| `operator` | 24 tool trên + 13 tool thao tác — `create_task` · `run_task_step` · `send_task_feedback` · `resolve_task_gate` · `write_artifact` · `cancel_job` · `review_job_proposal` · `create_automation` · `update_automation` · `toggle_automation` · `run_automation` · `delete_automation` · `save_knowledge` |
 
 Mode **lọc ở khâu đăng ký**, không phải lúc gọi: tool ngoài quyền **biến khỏi `tools/list`** chứ không hiện ra rồi bị từ chối. Thứ tự ưu tiên và cách xử lý giá trị sai ở [`server.md`](server.md) §3.
 
@@ -69,5 +71,5 @@ Mode **lọc ở khâu đăng ký**, không phải lúc gọi: tool ngoài quy�
 
 | File | Nội dung |
 |---|---|
-| [`server.md`](server.md) | Vai inbound: bảng 12 tool, cách chạy và khai `mcpServers`, mode vận hành, tham chiếu field / output / mã lỗi / annotations từng tool, hợp đồng envelope, ví dụ, giới hạn |
+| [`server.md`](server.md) | Vai inbound: bảng tool, cách chạy và khai `mcpServers`, mode vận hành, tham chiếu field / output / mã lỗi / annotations từng tool, hợp đồng envelope, ví dụ, giới hạn |
 | [`client.md`](client.md) | Vai outbound: store `mcp-servers.json`, 3 transport, chốt endpoint, masking secret, 4 route API, cách runner tiêu thụ |

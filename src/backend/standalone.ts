@@ -10,6 +10,7 @@ import fsp from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createApiHandler } from './devTeamApi.js'
+import { createMcpHttpHandler } from '../../mcp/http.js'
 import { createRegistryContext, seedDefault, list } from './registry.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -94,11 +95,13 @@ function main(): void {
     defaultRoot: process.env.DEV_TEAM_ROOT ? path.resolve(process.env.DEV_TEAM_ROOT) : null,
   })
   const apiHandler = createApiHandler(ctx)
+  const mcpHandler = createMcpHttpHandler()
 
   const server = http.createServer(async (req, res) => {
     try {
       const handled = await apiHandler(req, res)
       if (handled) return
+      if (await mcpHandler(req, res)) return
       await serveStatic(req, res)
     } catch (err: any) {
       res.statusCode = 500

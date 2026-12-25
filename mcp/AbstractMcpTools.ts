@@ -2,7 +2,7 @@
 import type { ZodRawShape } from 'zod'
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js'
 
-export type ToolAccess = 'read' | 'write'
+export type ToolAccess = 'read' | 'write' | 'operate'
 
 export type RootResolver = (project?: string) => { root: string } | { error: string }
 
