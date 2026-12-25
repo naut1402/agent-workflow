@@ -9,7 +9,9 @@ import {
   unlink,
   writeTextFile,
 } from '../../../backend/lib/fileHelper.js'
-import { runCliProcess, type ProcResult } from '../../runner/business/index.js'
+// Peer sâu: `runner/business/index.js` đang nằm trong vòng import với `jobQueue.ts`,
+// và chỗ này chỉ cần hàm spawn, không cần cả runner.
+import { runCliProcess, type ProcResult } from '../../runner/business/providers/cliProcess.js'
 import {
   PluginManagerError,
   type PluginCatalog,
