@@ -89,11 +89,6 @@ withDefaults(
       <path d="M3 13.5h10" />
       <path d="M5 13.5V9.5M8 13.5V5.5M11 13.5V7.5" />
     </template>
-    <template v-else-if="name === 'plugins'">
-      <path d="M5.5 2v3M10.5 2v3" />
-      <path d="M3.5 5h9v3a4.5 4.5 0 0 1-9 0z" />
-      <path d="M8 12.5V14" />
-    </template>
     <template v-else-if="name === 'settings'">
       <!-- Gear: vòng răng (dasharray tạo 8 răng) + lỗ tâm -->
       <circle cx="8" cy="8" r="5.4" fill="none" stroke-width="2.6" stroke-dasharray="1.9 2.24" />
