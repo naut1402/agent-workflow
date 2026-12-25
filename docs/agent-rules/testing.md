@@ -95,6 +95,7 @@ Repo **không** còn thư mục `plugins/` ở root — bản agent template ch�
 |---|---|---|
 | Static Analysis › `Typecheck · Lint` | mọi PR · push `main`, `dev/**/main`, `refactor/**` | `typecheck` · `lint` |
 | Static Analysis › `Fallow` | PR vào `main`, `dev/**/main`; bỏ qua PR phát hành | dead code · trùng lặp · độ phức tạp |
+| Static Analysis › `Commitlint` | PR vào `dev/**/main` | title PR + commit |
 | CI › `Build` | như `Typecheck · Lint` | `build` |
 | CI › `Unit test · backend (bun)` | như `Typecheck · Lint` | `bun run test` + coverage |
 | CI › `Unit test · frontend (vitest)` | như `Typecheck · Lint` | `bun run test:fe` + coverage |
