@@ -31,6 +31,7 @@ export type DashboardEventType =
   | 'automation.run_failed'
   | 'orchestrator.dispatched'
   | 'orchestrator.halted'
+  | 'orchestrator.error'
   | 'orchestrator.start_requested'
   | string
 

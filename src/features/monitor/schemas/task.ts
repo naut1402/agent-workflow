@@ -1,5 +1,17 @@
 import { z } from 'zod'
 
+export const PendingOrchestratorHitl = z.object({
+  id: z.string(),
+  trigger: z.enum(['gate_approved', 'gate_rejected']),
+  currentPhase: z.string(),
+  extra: z.object({
+    detail: z.string().optional(),
+    gatePending: z.string().optional(),
+  }),
+})
+
+export type PendingOrchestratorHitl = Required<z.infer<typeof PendingOrchestratorHitl>>
+
 /**
  * Live per-task state, persisted by the orchestrator at
  * `.dev-state/<task-id>.json`. The dashboard only reads it.
